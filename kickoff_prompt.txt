@@ -1,0 +1,20 @@
+Read CLAUDE.md fully. We are starting the ClinicFlow BMAD PoC.
+
+Step 0 — Setup check (do this first, then STOP for approval):
+1. Confirm BMAD is installed (if not, tell me to run: npx bmad-method install).
+2. Check Jira MCP and GitHub access work: list issues in Jira project CLIN
+   and confirm the GitHub repo remote.
+3. Propose the monorepo folder structure and CI workflow file. Don't create
+   them yet.
+4. List any missing setup (tokens, .env values, Jira project, repo).
+
+Then wait for "APPROVED".
+
+After approval, start Phase 1 with the BMAD Analyst for the epic
+"CLIN-1: Appointment booking MVP". Follow every gate in CLAUDE.md.
+
+Without BMAD
+w,llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll
+Ignore the BMAD workflow for this task (PLAIN track).
+Implement Jira ticket CLIN-__ directly in code on branch plain/CLIN-__.
+Write tests, open a PR, and log the metrics row with Track = PLAIN.
