@@ -1,6 +1,14 @@
 # dependencies
 node_modules/
 
+# python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
 # build output
 dist/
 build/
