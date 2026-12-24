@@ -106,4 +106,4 @@ log for appointment create/update/cancel, and no patient personal fields in logs
   reminders, daily dashboard), migration `0001`, synthetic seed, React UI, docs
   (`docs/scheduling.md`, README). Tests: 97 pytest (API + unit, real Postgres) and 3
   Playwright E2E, all passing; ruff, mypy --strict, ESLint, Prettier, tsc clean; api-types
-  regenerated. Status → In Review; PR opened.
+  regenerated. Status → In Review; PR opened: https://github.com/Built-By-Curiosity/clinicflow-bmad-poc/pull/3
