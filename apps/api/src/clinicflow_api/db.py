@@ -16,7 +16,13 @@ def to_sqlalchemy_url(url: str) -> str:
 
 @lru_cache
 def get_engine() -> Engine:
-    return create_engine(to_sqlalchemy_url(get_settings().database_url), pool_pre_ping=True)
+    # Sessions run in UTC so timestamps read back are UTC whatever the server's time zone;
+    # the API converts to clinic local time only where a rule needs it.
+    return create_engine(
+        to_sqlalchemy_url(get_settings().database_url),
+        pool_pre_ping=True,
+        connect_args={"options": "-c timezone=UTC"},
+    )
 
 
 def get_db() -> Iterator[Session]:

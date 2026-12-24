@@ -1,7 +1,31 @@
-"""SQLAlchemy models. Baseline: the declarative Base only; models are added by stories."""
+"""SQLAlchemy models. Every model module is imported here so Alembic autogenerate sees it."""
 
-from sqlalchemy.orm import DeclarativeBase
+from clinicflow_api.models.base import Base
+from clinicflow_api.models.entities import (
+    Appointment,
+    AppointmentStatus,
+    AuditLog,
+    Availability,
+    Intake,
+    Notification,
+    NotificationChannel,
+    Patient,
+    Role,
+    User,
+    VisitType,
+)
 
-
-class Base(DeclarativeBase):
-    pass
+__all__ = [
+    "Appointment",
+    "AppointmentStatus",
+    "AuditLog",
+    "Availability",
+    "Base",
+    "Intake",
+    "Notification",
+    "NotificationChannel",
+    "Patient",
+    "Role",
+    "User",
+    "VisitType",
+]

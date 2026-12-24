@@ -2,6 +2,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from clinicflow_api.api.routes import appointments, auth, doctors, patients, reminders, users
 from clinicflow_api.core.config import get_settings
 from clinicflow_api.core.logging import configure_logging, get_logger
 from clinicflow_api.schemas import HealthResponse
@@ -25,7 +26,8 @@ def create_app() -> FastAPI:
     def health() -> HealthResponse:
         return HealthResponse(status="ok", service="clinicflow-api")
 
-    # Feature routers are included here by stories, e.g. app.include_router(...)
+    for module in (auth, users, doctors, patients, appointments, reminders):
+        app.include_router(module.router)
 
     @app.exception_handler(Exception)
     async def unhandled(_request: Request, exc: Exception) -> JSONResponse:

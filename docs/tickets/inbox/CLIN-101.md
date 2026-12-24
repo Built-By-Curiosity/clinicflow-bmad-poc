@@ -2,7 +2,7 @@
 key: CLIN-101
 type: epic
 title: Appointment booking MVP
-status: To Do
+status: In Review
 reporter: Clinic operations (mock)
 priority: High
 labels: [mvp, scheduling, intake]
@@ -79,7 +79,31 @@ log for appointment create/update/cancel, and no patient personal fields in logs
 - Q6. Which intake fields are required (reason for visit, allergies, medications,
   emergency contact, …)?
 
+## Decisions (open questions answered by the human, 2026-12-24)
+
+- Q1. One reminder per appointment, 24 h before the start, on email **and** SMS (each channel
+  the patient has contact details for), through the mock sender.
+- Q2. ADMIN can edit any doctor's availability; a DOCTOR can edit only their own.
+  RECEPTIONIST has read access only.
+- Q3. A cancellation reason is required. A cancellation less than 24 h before the start is
+  flagged as a late cancellation.
+- Q4. DOCTOR sees only their own day; ADMIN and RECEPTIONIST see all doctors, filterable by
+  doctor.
+- Q5. One appointment per visit: STANDARD = 15 min, NEW_PATIENT = 30 min, covering the whole
+  range. Walk-ins are booked like any other appointment at a free time.
+- Q6. Intake: reason for visit is required; allergies, current medications and emergency
+  contact (name + phone) are optional.
+- Delivery: one PR (API + web UI + tests + docs) on `plain/CLIN-101`.
+
 ## Activity
 
 - 2026-12-24 — Drafted from CLAUDE.md MVP scope with mock clinic profile; approved by human
   at intake gate.
+- 2026-12-24 — PLAIN track started on branch `plain/CLIN-101`. Status → In Progress.
+  Open questions Q1–Q6 + delivery scope answered by the human (see Decisions).
+- 2026-12-24 — Implemented API (auth/roles, users, patients + intake, availability + slots,
+  appointments book/reschedule/cancel with DB-level no-overlap constraint, audit log, mock
+  reminders, daily dashboard), migration `0001`, synthetic seed, React UI, docs
+  (`docs/scheduling.md`, README). Tests: 97 pytest (API + unit, real Postgres) and 3
+  Playwright E2E, all passing; ruff, mypy --strict, ESLint, Prettier, tsc clean; api-types
+  regenerated. Status → In Review; PR opened.
