@@ -84,3 +84,4 @@ log for appointment create/update/cancel, and no patient personal fields in logs
 - 2026-12-24 — Drafted from CLAUDE.md MVP scope with mock clinic profile; approved by human
   at intake gate.
 - 2026-12-28 — BMAD track started on branch `feature/CLIN-1-appointment-booking-mvp`. Status → In Progress. Phase 1 (Analyst) starting.
+- 2026-12-28 13:39 — Phase 1 (Analyst, Mary) done: [brief](../../brief.md) approved by human (APPROVED). 14 decisions (D-1..D-14), 5 open questions (OQ-1..OQ-5) carried to the PRD. Rework cycles: 0. Next: Phase 2 (PM).
