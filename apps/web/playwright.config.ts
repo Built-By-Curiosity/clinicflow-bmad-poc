@@ -1,9 +1,14 @@
+import { existsSync } from 'node:fs';
 import { defineConfig, devices } from '@playwright/test';
+
+// The tests log in with SEED_STAFF_PASSWORD; variables that are already set win over .env.
+if (existsSync('../../.env')) process.loadEnvFile('../../.env');
 
 const isCI = !!process.env.CI;
 
 export default defineConfig({
   testDir: './e2e',
+  globalSetup: './e2e/global-setup.ts',
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,
   reporter: isCI ? [['github'], ['html', { open: 'never' }]] : 'list',

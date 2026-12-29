@@ -1,10 +1,17 @@
-import { useEffect, useState } from 'react';
+import type { LoginResponse } from '@clinicflow/api-types';
+import { useCallback, useEffect, useState } from 'react';
 import { getHealth } from './api/client';
+import { HOME } from './pages';
+import { LoginPage } from './pages/LoginPage';
+import { StaffArea } from './StaffArea';
 
 type ApiState = 'checking' | 'ok' | 'unreachable';
 
 export function App() {
   const [api, setApi] = useState<ApiState>('checking');
+  // The login is kept in memory only (AD-6), so reloading the page logs out.
+  const [login, setLogin] = useState<LoginResponse | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     getHealth()
@@ -12,9 +19,25 @@ export function App() {
       .catch(() => setApi('unreachable'));
   }, []);
 
+  const endSession = useCallback(() => {
+    setNotice('Your session expired. Log in again.');
+    setLogin(null);
+  }, []);
+
+  function logOut() {
+    setNotice(null);
+    setLogin(null);
+    window.location.hash = HOME.hash;
+  }
+
   return (
     <main style={{ fontFamily: 'system-ui, sans-serif', padding: '2rem' }}>
       <h1>ClinicFlow</h1>
+      {login ? (
+        <StaffArea login={login} onSessionEnded={endSession} onLogOut={logOut} />
+      ) : (
+        <LoginPage notice={notice} onLoggedIn={setLogin} />
+      )}
       <p>
         API status: <strong data-testid="api-status">{api}</strong>
       </p>

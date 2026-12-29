@@ -4,3 +4,7 @@ import type { components } from './schema';
 
 export type Schemas = components['schemas'];
 export type HealthResponse = Schemas['HealthResponse'];
+export type LoginRequest = Schemas['LoginRequest'];
+export type LoginResponse = Schemas['LoginResponse'];
+export type Role = Schemas['Role'];
+export type StaffListItem = Schemas['StaffListItem'];

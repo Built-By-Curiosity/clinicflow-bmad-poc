@@ -1,5 +1,6 @@
 import os
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -23,9 +24,12 @@ if _test_url:
     os.environ["DATABASE_URL"] = _test_url
 os.environ.setdefault("DATABASE_URL", "postgresql://clinic:clinic@localhost:5432/clinicflow_test")
 os.environ.setdefault("APP_ENV", "test")
-os.environ.setdefault("JWT_SECRET", "test-only-secret-not-real")
+os.environ.setdefault("JWT_SECRET", "test-only-secret-not-real-" * 3)
 
-from clinicflow_api.db import get_engine  # noqa: E402  (env must be set first)
+from clinicflow_api.auth.models import Role, StaffUser  # noqa: E402  (env must be set first)
+from clinicflow_api.auth.service import hash_password, issue_token  # noqa: E402
+from clinicflow_api.core.clock import get_clock  # noqa: E402
+from clinicflow_api.db import get_db, get_engine  # noqa: E402
 from clinicflow_api.main import create_app  # noqa: E402
 
 _migrated = False
@@ -75,3 +79,68 @@ def db_session(db_connection: Connection) -> Iterator[Session]:
         yield session
     finally:
         session.close()
+
+
+STAFF_PASSWORD = "synthetic-test-password"  # noqa: S105 - test accounts only
+
+
+class FakeClock:
+    """A clock that only moves when a test moves it."""
+
+    def __init__(self) -> None:
+        self.now = datetime(2026, 1, 5, 14, 0, tzinfo=UTC)
+
+    def __call__(self) -> datetime:
+        return self.now
+
+    def advance(self, by: timedelta) -> None:
+        self.now += by
+
+
+@pytest.fixture
+def clock() -> FakeClock:
+    return FakeClock()
+
+
+@pytest.fixture
+def api(db_session: Session, clock: FakeClock) -> Iterator[TestClient]:
+    """The app on the rolled-back test session and the fake clock."""
+    app = create_app()
+    app.dependency_overrides[get_db] = lambda: db_session
+    app.dependency_overrides[get_clock] = lambda: clock
+    with TestClient(app) as c:
+        yield c
+
+
+@pytest.fixture(scope="session")
+def staff_password_hash() -> str:
+    return hash_password(STAFF_PASSWORD)
+
+
+@pytest.fixture
+def make_staff(db_session: Session, staff_password_hash: str) -> Callable[..., StaffUser]:
+    def make(role: Role, *, disabled: bool = False) -> StaffUser:
+        staff = StaffUser(
+            email=f"{role.lower()}@test.example.com",
+            name=f"Test {role.title()}",
+            role=role,
+            password_hash=staff_password_hash,
+            disabled=disabled,
+        )
+        db_session.add(staff)
+        db_session.commit()
+        return staff
+
+    return make
+
+
+@pytest.fixture
+def auth_header(
+    make_staff: Callable[..., StaffUser], clock: FakeClock
+) -> Callable[[Role], dict[str, str]]:
+    """The Authorization header of a new staff user with the given role."""
+
+    def header(role: Role) -> dict[str, str]:
+        return {"Authorization": f"Bearer {issue_token(make_staff(role), clock())}"}
+
+    return header
