@@ -3,7 +3,7 @@ title: "CLIN-3: Manager manages staff accounts"
 type: feature
 ticket: '2'
 created: '2026-12-29'
-status: built
+status: done
 baseline_revision: '1d8313cd8efa64d7c7c0797f4589ea4cb5101915'
 route: full
 route_source: auto

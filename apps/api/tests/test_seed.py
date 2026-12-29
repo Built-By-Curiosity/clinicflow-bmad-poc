@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from clinicflow_api import seed
 from clinicflow_api.auth.models import StaffUser
 from clinicflow_api.core.config import load_settings
+from clinicflow_api.patients.models import Patient
 
 
 @pytest.mark.db
@@ -44,3 +45,16 @@ def test_seed_without_a_usable_password_stops_with_a_clear_message(
     monkeypatch.setattr(seed, "get_settings", lambda: settings)
     with pytest.raises(SystemExit, match="SEED_STAFF_PASSWORD"):
         seed.main()
+
+
+@pytest.mark.db
+def test_req_12_and_inv_10_seeding_twice_gives_the_20_fictional_patients(
+    db_session: Session,
+) -> None:
+    for _ in range(2):
+        seed.seed_patients(db_session)
+    rows = db_session.scalars(select(Patient)).all()
+    stored = [(p.first_name, p.last_name, p.date_of_birth, p.phone) for p in rows]
+    assert len(stored) == 20
+    assert sorted(stored) == sorted(seed.PATIENTS)
+    assert all(re.fullmatch(r"\+1\d{3}55501\d{2}", p.phone) for p in rows)  # fiction-only numbers

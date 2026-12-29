@@ -1,4 +1,6 @@
+import logging
 import os
+import re
 from collections.abc import Callable, Iterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -31,15 +33,46 @@ from clinicflow_api.auth.service import hash_password, issue_token  # noqa: E402
 from clinicflow_api.core.clock import get_clock  # noqa: E402
 from clinicflow_api.db import get_db, get_engine  # noqa: E402
 from clinicflow_api.main import create_app  # noqa: E402
+from clinicflow_api.patients.models import Patient  # noqa: E402
+from clinicflow_api.seed import PATIENTS  # noqa: E402
 
 _migrated = False
+
+_PATIENT_FIELDS = re.compile(
+    r"(?<!\w)("
+    + "|".join(
+        re.escape(form)
+        for patient in PATIENTS
+        for field in patient
+        # A date inside a dict or tuple is logged as datetime.date(1984, 3, 12).
+        for form in {str(field), repr(field).strip("'")}
+    )
+    + r")(?!\w)",
+    re.IGNORECASE,
+)
+
+
+def patient_fields_in(records: list[logging.LogRecord]) -> set[str]:
+    """Seeded patient names, phones and birth dates found in log records, tracebacks included."""
+    lines = [f"{logging.Formatter().format(r)} {r.args} {getattr(r, 'meta', '')}" for r in records]
+    return set(_PATIENT_FIELDS.findall("\n".join(lines)))
+
+
+@pytest.fixture(autouse=True)
+def no_patient_fields_in_logs(caplog: pytest.LogCaptureFixture) -> Iterator[None]:
+    """INV-7: every test fails when anything it does logs a seeded patient's details."""
+    caplog.set_level(logging.DEBUG)
+    yield
+    assert patient_fields_in(caplog.get_records("setup") + caplog.get_records("call")) == set()
 
 
 def _ensure_migrated() -> None:
     """Bring the test database to the latest Alembic revision, once per test run."""
     global _migrated
     if not _migrated:
-        command.upgrade(Config(str(API_DIR / "alembic.ini")), "head")
+        config = Config(str(API_DIR / "alembic.ini"))
+        config.attributes["keep_logging"] = True
+        command.upgrade(config, "head")
         _migrated = True
 
 
@@ -144,3 +177,17 @@ def auth_header(
         return {"Authorization": f"Bearer {issue_token(make_staff(role), clock())}"}
 
     return header
+
+
+@pytest.fixture
+def make_patient(db_session: Session) -> Callable[[int], Patient]:
+    """The seeded patient with this number, stored for one test."""
+
+    def make(number: int) -> Patient:
+        first, last, born, phone = PATIENTS[number]
+        patient = Patient(first_name=first, last_name=last, date_of_birth=born, phone=phone)
+        db_session.add(patient)
+        db_session.commit()
+        return patient
+
+    return make

@@ -36,6 +36,13 @@ class LoginResponse(BaseModel):
     staff: LoggedInStaff
 
 
+class DoctorListItem(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+
+
 class StaffListItem(BaseModel):
     """One row of the ADMIN staff list. Never add the password hash here."""
 

@@ -3,7 +3,7 @@ title: "CLIN-2: Staff log in and get only their role's routes"
 type: feature
 ticket: '1'
 created: '2026-12-29'
-status: built
+status: done
 baseline_revision: 'c61f46e3192a7f17ad3f7e5b349c7f68a1dc3b31'
 route: full
 route_source: auto

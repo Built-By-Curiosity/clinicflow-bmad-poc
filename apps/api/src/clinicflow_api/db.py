@@ -16,7 +16,14 @@ def to_sqlalchemy_url(url: str) -> str:
 
 @lru_cache
 def get_engine() -> Engine:
-    return create_engine(to_sqlalchemy_url(get_settings().database_url), pool_pre_ping=True)
+    return create_engine(
+        to_sqlalchemy_url(get_settings().database_url),
+        pool_pre_ping=True,
+        # Keeps SQLAlchemy from adding the values to its errors. PostgreSQL's own DETAIL line can
+        # still hold a whole row, so never log the text of a database error (INV-7).
+        hide_parameters=True,
+        connect_args={"options": "-c timezone=UTC"},  # times are read back as UTC (AD-5)
+    )
 
 
 def get_db() -> Iterator[Session]:

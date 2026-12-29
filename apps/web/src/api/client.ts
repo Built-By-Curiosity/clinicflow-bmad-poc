@@ -1,8 +1,12 @@
 import type {
+  AppointmentResponse,
+  BookAppointmentRequest,
   CreateStaffRequest,
+  DoctorListItem,
   HealthResponse,
   LoginRequest,
   LoginResponse,
+  PatientListItem,
   StaffListItem,
 } from '@clinicflow/api-types';
 
@@ -17,10 +21,22 @@ export async function getHealth(): Promise<HealthResponse> {
 /** The API refused a request; `status` says why (409 clash, 422 invalid, ...). */
 export class ApiError extends Error {
   readonly status: number;
+  /** The API's own words, such as "doctor busy"; null when it sent none. */
+  readonly reason: string | null;
 
-  constructor(status: number) {
+  constructor(status: number, reason: string | null) {
     super(`API request failed: ${status}`);
     this.status = status;
+    this.reason = reason;
+  }
+}
+
+async function readReason(res: Response): Promise<string | null> {
+  try {
+    const { detail } = (await res.json()) as { detail?: unknown };
+    return typeof detail === 'string' ? detail : null;
+  } catch {
+    return null;
   }
 }
 
@@ -48,13 +64,17 @@ export function createStaffApi(token: string, onSessionEnded: () => void) {
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     if (res.status === 401) onSessionEnded();
-    if (!res.ok) throw new ApiError(res.status);
+    if (!res.ok) throw new ApiError(res.status, await readReason(res));
     return (await res.json()) as T;
   }
 
   return {
     listStaff: () => request<StaffListItem[]>('GET', '/staff'),
     createStaff: (staff: CreateStaffRequest) => request<StaffListItem>('POST', '/staff', staff),
+    listDoctors: () => request<DoctorListItem[]>('GET', '/doctors'),
+    listPatients: () => request<PatientListItem[]>('GET', '/patients'),
+    bookAppointment: (booking: BookAppointmentRequest) =>
+      request<AppointmentResponse>('POST', '/appointments', booking),
     disableStaff: (id: number) => request<StaffListItem>('POST', `/staff/${id}/disable`),
   };
 }

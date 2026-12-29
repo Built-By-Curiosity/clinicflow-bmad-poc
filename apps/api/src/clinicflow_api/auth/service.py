@@ -109,6 +109,25 @@ def read_token(token: str, now: datetime) -> CurrentStaff:
     return staff
 
 
+def list_doctors(db: Session) -> list[StaffUser]:
+    """The doctors who can be booked."""
+    return list(
+        db.scalars(
+            select(StaffUser)
+            .where(StaffUser.role == Role.DOCTOR, StaffUser.disabled.is_(False))
+            .order_by(StaffUser.name, StaffUser.id)
+        )
+    )
+
+
+def lock_active_doctor(db: Session, staff_id: int) -> bool:
+    """Hold the doctor until the transaction ends. False when they cannot be booked."""
+    query = select(StaffUser.id).where(
+        StaffUser.id == staff_id, StaffUser.role == Role.DOCTOR, StaffUser.disabled.is_(False)
+    )
+    return db.scalar(query.with_for_update(key_share=True)) is not None
+
+
 def list_staff(db: Session) -> list[StaffUser]:
     return list(db.scalars(select(StaffUser).order_by(StaffUser.name, StaffUser.id)))
 
@@ -123,7 +142,7 @@ def _require_active_admin(db: Session, admin: CurrentStaff) -> None:
         select(StaffUser.id)
         .where(StaffUser.role == Role.ADMIN, StaffUser.disabled.is_(False))
         .order_by(StaffUser.id)
-        .with_for_update()
+        .with_for_update(key_share=True)  # leaves the ids usable by new audit entries
     ).all()
     if admin.id not in active_ids:
         raise DisabledAdminError

@@ -2,9 +2,9 @@ import { expect, test } from '@playwright/test';
 import { ADMIN, DOCTOR, RECEPTIONIST, logIn, menu } from './staff';
 
 for (const [role, email, items] of [
-  ['ADMIN', ADMIN, ['Home', 'Staff accounts']],
+  ['ADMIN', ADMIN, ['Home', 'Book appointment', 'Staff accounts']],
   ['DOCTOR', DOCTOR, ['Home']],
-  ['RECEPTIONIST', RECEPTIONIST, ['Home']],
+  ['RECEPTIONIST', RECEPTIONIST, ['Home', 'Book appointment']],
 ] as const) {
   test(`E01-REQ-05: ${role} sees only their menu items`, async ({ page }) => {
     await page.goto('/');
@@ -38,7 +38,7 @@ test('INV-5: receptionist is refused the admin page, then the admin reaches it',
 test('E01-REQ-06: a 401 during the session returns to the login screen', async ({ page }) => {
   await page.goto('/');
   await logIn(page, ADMIN);
-  await expect(menu(page)).toHaveCount(2);
+  await expect(menu(page)).toHaveCount(3);
 
   // Spoil the token on its way out, so the real API answers 401.
   await page.route('**/staff', (route) =>
