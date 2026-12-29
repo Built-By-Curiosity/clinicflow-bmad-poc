@@ -11,7 +11,8 @@ from clinicflow_api.models import Base
 
 config = context.config
 if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+    # Keep app loggers enabled when migrations run in-process (e.g. from the test suite).
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 # Import model modules in clinicflow_api.models so autogenerate sees them.
 target_metadata = Base.metadata
