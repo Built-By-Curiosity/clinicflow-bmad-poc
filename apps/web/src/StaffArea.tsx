@@ -41,7 +41,7 @@ export function StaffArea({ login, onSessionEnded, onLogOut }: Props) {
         </ul>
       </nav>
       {page.roles.includes(role) ? (
-        page.render(api)
+        page.render(api, login.staff)
       ) : (
         <p role="alert">Your role does not allow this page.</p>
       )}

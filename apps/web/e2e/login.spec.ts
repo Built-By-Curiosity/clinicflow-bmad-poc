@@ -1,19 +1,5 @@
 import { expect, test } from '@playwright/test';
-import type { Page } from '@playwright/test';
-
-// Fictional accounts from apps/api/src/clinicflow_api/seed.py
-const ADMIN = 'morgan.ellis@maplegrove.example.com';
-const DOCTOR = 'aisha.rahman@maplegrove.example.com';
-const RECEPTIONIST = 'priya.nolan@maplegrove.example.com';
-
-async function logIn(page: Page, email: string, password = process.env.SEED_STAFF_PASSWORD) {
-  if (!password) throw new Error('Set SEED_STAFF_PASSWORD in .env');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(password);
-  await page.getByRole('button', { name: 'Log in' }).click();
-}
-
-const menu = (page: Page) => page.getByRole('navigation', { name: 'Main' }).getByRole('link');
+import { ADMIN, DOCTOR, RECEPTIONIST, logIn, menu } from './staff';
 
 for (const [role, email, items] of [
   ['ADMIN', ADMIN, ['Home', 'Staff accounts']],
@@ -46,7 +32,7 @@ test('INV-5: receptionist is refused the admin page, then the admin reaches it',
   await page.getByRole('button', { name: 'Log out' }).click();
   await logIn(page, ADMIN);
   await page.getByRole('link', { name: 'Staff accounts' }).click();
-  await expect(page.getByRole('cell', { name: RECEPTIONIST })).toBeVisible();
+  await expect(page.getByRole('cell', { name: RECEPTIONIST, exact: true })).toBeVisible();
 });
 
 test('E01-REQ-06: a 401 during the session returns to the login screen', async ({ page }) => {

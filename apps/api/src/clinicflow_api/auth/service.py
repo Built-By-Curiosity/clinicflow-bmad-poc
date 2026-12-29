@@ -6,7 +6,9 @@ from functools import lru_cache
 
 import bcrypt
 import jwt
+from psycopg.errors import UniqueViolation
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from clinicflow_api.auth.models import Role, StaffUser
@@ -23,6 +25,22 @@ class InvalidCredentialsError(Exception):
 
 class InvalidTokenError(Exception):
     """The token is malformed, not signed by us, or expired."""
+
+
+class EmailTakenError(Exception):
+    """Another account, active or disabled, already uses this email."""
+
+
+class DisabledAdminError(Exception):
+    """The caller's account was disabled after their token was issued."""
+
+
+class OwnAccountError(Exception):
+    """Nobody may disable themselves: there is no way to enable an account again."""
+
+
+class StaffNotFoundError(Exception):
+    pass
 
 
 @dataclass(frozen=True)
@@ -93,3 +111,48 @@ def read_token(token: str, now: datetime) -> CurrentStaff:
 
 def list_staff(db: Session) -> list[StaffUser]:
     return list(db.scalars(select(StaffUser).order_by(StaffUser.name, StaffUser.id)))
+
+
+def _require_active_admin(db: Session, admin: CurrentStaff) -> None:
+    """Refuse a disabled ADMIN whose token has not expired yet.
+
+    Other routes trust the token, but account changes outlast it. Locking every active ADMIN makes
+    two ADMINs who disable each other take turns, so one of them always stays active.
+    """
+    active_ids = db.scalars(
+        select(StaffUser.id)
+        .where(StaffUser.role == Role.ADMIN, StaffUser.disabled.is_(False))
+        .order_by(StaffUser.id)
+        .with_for_update()
+    ).all()
+    if admin.id not in active_ids:
+        raise DisabledAdminError
+
+
+def create_staff(
+    db: Session, *, name: str, email: str, role: Role, password: str, by: CurrentStaff
+) -> StaffUser:
+    _require_active_admin(db, by)
+    staff = StaffUser(name=name, email=email, role=role, password_hash=hash_password(password))
+    db.add(staff)
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        # The constraint is the check, so two simultaneous requests cannot both pass.
+        if isinstance(exc.orig, UniqueViolation):
+            raise EmailTakenError from None
+        raise
+    return staff
+
+
+def disable_staff(db: Session, staff_id: int, *, by: CurrentStaff) -> StaffUser:
+    _require_active_admin(db, by)
+    if staff_id == by.id:
+        raise OwnAccountError
+    staff = db.get(StaffUser, staff_id)
+    if staff is None:
+        raise StaffNotFoundError
+    staff.disabled = True
+    db.commit()
+    return staff

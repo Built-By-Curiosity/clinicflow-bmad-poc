@@ -152,7 +152,8 @@ table (status and sent time per row) after the scripted scenario.
 - **Prevents:** each epic inventing its own session handling.
 - **Rule:** `POST /auth/login` returns a JWT (PyJWT, HS256, `JWT_SECRET`) holding staff id and role,
   valid 8 hours, no refresh token; the web app keeps it in memory and sends `Authorization: Bearer`.
-  Expired → 401 → login screen.
+  Expired → 401 → login screen. A disabled account's token works until it expires, except that creating
+  and disabling staff accounts first checks that the ADMIN is still active (CLIN-3).
 - **Why:** simplest correct option for a staff-only PoC; 8 h covers one clinic day.
   Confirmed by the owner 2026-12-29.
 

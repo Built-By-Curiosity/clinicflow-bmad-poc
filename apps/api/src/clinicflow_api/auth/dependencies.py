@@ -10,6 +10,14 @@ from clinicflow_api.core.clock import ClockDep
 _bearer = HTTPBearer(auto_error=False)
 
 
+def not_logged_in() -> HTTPException:
+    return HTTPException(
+        status.HTTP_401_UNAUTHORIZED,
+        "Not logged in or session expired",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+
 class RoleGuard:
     """Refuses a request without a valid token (401) or an allowed role (403).
 
@@ -29,11 +37,7 @@ class RoleGuard:
                 raise InvalidTokenError
             staff = read_token(credentials.credentials, clock())
         except InvalidTokenError:
-            raise HTTPException(
-                status.HTTP_401_UNAUTHORIZED,
-                "Not logged in or session expired",
-                headers={"WWW-Authenticate": "Bearer"},
-            ) from None
+            raise not_logged_in() from None
         if staff.role not in self.roles:
             raise HTTPException(status.HTTP_403_FORBIDDEN, "Your role does not allow this")
         return staff

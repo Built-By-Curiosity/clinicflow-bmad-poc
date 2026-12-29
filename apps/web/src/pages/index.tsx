@@ -1,4 +1,4 @@
-import type { Role } from '@clinicflow/api-types';
+import type { LoginResponse, Role } from '@clinicflow/api-types';
 import type { ReactNode } from 'react';
 import type { StaffApi } from '../api/client';
 import { StaffPage } from './StaffPage';
@@ -8,7 +8,7 @@ interface Page {
   label: string;
   /** Who sees the menu item and may open the page. The API enforces the same rule itself. */
   roles: readonly Role[];
-  render: (api: StaffApi) => ReactNode;
+  render: (api: StaffApi, me: LoginResponse['staff']) => ReactNode;
 }
 
 export const HOME: Page = {
@@ -25,6 +25,6 @@ export const PAGES: readonly Page[] = [
     hash: '#/staff',
     label: 'Staff accounts',
     roles: ['ADMIN'],
-    render: (api) => <StaffPage api={api} />,
+    render: (api, me) => <StaffPage api={api} myId={me.id} />,
   },
 ];
