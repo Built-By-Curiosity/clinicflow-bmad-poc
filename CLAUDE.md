@@ -49,7 +49,8 @@ agent/workflow is next. BMAD v7 writes its output to `docs/` (`_bmad/config.toml
 1. Analyst (Mary) → docs/brief.md ⛔ STOP for human approval
 2. PM (John) → docs/prd.md + epics ⛔ STOP for human approval
 3. Architect (Winston) → docs/architecture.md ⛔ STOP for human approval
-4. Product Owner (Sofia) → docs/stories/*.md ⛔ STOP for human approval
+4. Product Owner (Sofia) → story files in the BMAD ticket tree
+   (`docs/<initiative>/tickets/epic-*/tickets/story-*.md`) ⛔ STOP for human approval
 5. Dev → code on feature branch ⛔ STOP for human approval
 6. QA → tests + review report ⛔ STOP for human approval
 7. PR opened → human merges (never auto-merge)

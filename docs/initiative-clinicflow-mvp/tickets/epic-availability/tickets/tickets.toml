@@ -1,0 +1,32 @@
+# Stories of epic-availability (E03). Table order is build order.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Doctor sets weekly hours and booking honours them"
+description = "A doctor sets their own weekly hours (the ADMIN can set any doctor's), and booking checks those hours instead of the clinic opening hours."
+verify = "Dr. Moreno sets Monday 08:00-12:00; a Monday 13:00 booking with her is refused and a 10:00 one succeeds."
+covers = ["E03-REQ-01", "E03-REQ-02", "E03-REQ-03", "E03-REQ-04", "E03-REQ-05", "E03-REQ-06", "E03-REQ-07"]
+okrs = ["OKR-1"]
+invariants = ["INV-3", "INV-5", "INV-8", "INV-10"]
+context = ["docs/architecture.md", "docs/prd.md", "docs/brief.md"]
+references = ["architecture — docs/architecture.md (AD-3, AD-4, AD-5, AD-12)"]
+after = ["1.1", "2.1"]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Time off is blocked and affected appointments listed"
+description = "A doctor or the ADMIN blocks time off; bookings inside it are refused, existing appointments stay booked and are listed for follow-up."
+verify = "The ADMIN blocks Dr. Moreno's Tuesday; her existing Tuesday appointment is listed and a new Tuesday booking is refused."
+covers = ["E03-REQ-08", "E03-REQ-09", "E03-REQ-10", "E03-REQ-11"]
+invariants = ["INV-3", "INV-5", "INV-8"]
+context = ["docs/architecture.md", "docs/prd.md", "docs/brief.md"]
+references = ["architecture — docs/architecture.md (AD-3, AD-4)"]
+after = [1]
+hitl = false
+risk = "medium"
+refine = true

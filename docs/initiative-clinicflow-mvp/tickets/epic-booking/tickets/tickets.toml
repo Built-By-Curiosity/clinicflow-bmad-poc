@@ -1,0 +1,33 @@
+# Stories of epic-booking (E04). Table order is build order.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Receptionist books a patient without clashes"
+description = "A receptionist books a seeded patient with a doctor in the web app; a doctor or patient clash, a bad length, an off-grid start or a time outside opening hours is refused, and each booking is audited."
+verify = "Book Dr. Rahman 09:00-09:15 for patient A, then try the same doctor at 09:00 for patient B and the same patient at 09:00 with Dr. Becker: both refused with the reason."
+covers = ["E04-REQ-01", "E04-REQ-02", "E04-REQ-03", "E04-REQ-04", "E04-REQ-05", "E04-REQ-06", "E04-REQ-07", "E04-REQ-08", "E04-REQ-09", "E04-REQ-11", "E04-REQ-12", "E04-REQ-13"]
+okrs = ["OKR-1", "OKR-3"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-5", "INV-6", "INV-7", "INV-8", "INV-10"]
+context = ["docs/architecture.md", "docs/prd.md"]
+references = ["architecture — docs/architecture.md (AD-2, AD-4, AD-5, AD-8, AD-9, AD-10, AD-12, AD-13)"]
+after = ["1.1"]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Receptionist reschedules or cancels"
+description = "A receptionist moves an appointment with the same clash checks or cancels it with a reason; late cancellations are flagged and every change is audited."
+verify = "Move an appointment 15 minutes later into a slot it partly overlapped and see it succeed; cancel another 3 h before its start without a reason (refused), then with one (flagged late)."
+covers = ["E04-REQ-08", "E04-REQ-09", "E04-REQ-10", "E04-REQ-14", "E04-REQ-15", "E04-REQ-16", "E04-REQ-17", "E04-REQ-18", "E04-REQ-19", "E04-REQ-20"]
+okrs = ["OKR-3"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-5", "INV-6", "INV-8"]
+context = ["docs/architecture.md", "docs/prd.md"]
+references = ["architecture — docs/architecture.md (AD-2, AD-8, AD-10, AD-13)"]
+after = [1]
+hitl = false
+risk = "high"
+refine = true

@@ -1,0 +1,17 @@
+# Stories of epic-patients-intake (E02). Table order is build order.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Receptionist finds or registers a patient with intake"
+description = "A receptionist searches by last name and date of birth or by phone, registers a new patient with full intake, is warned about a likely duplicate, and goes on to book. The product owner times the OKR-1 and OKR-2 runs."
+verify = "Search a seeded patient by phone and book them; register a new patient with intake; register a second one with the same name and birth date and see the warning."
+covers = ["E02-REQ-01", "E02-REQ-02", "E02-REQ-03", "E02-REQ-04", "E02-REQ-05", "E02-REQ-06", "E02-REQ-07", "E02-REQ-08", "E02-REQ-09", "E02-REQ-10"]
+okrs = ["OKR-2", "OKR-1"]
+invariants = ["INV-5", "INV-7", "INV-8"]
+context = ["docs/architecture.md", "docs/prd.md", "docs/brief.md"]
+references = ["architecture — docs/architecture.md (AD-9, AD-11)", "brief — docs/brief.md (D-10, D-11)"]
+after = ["1.1", "2.1"]
+hitl = true
+risk = "medium"
+refine = true
