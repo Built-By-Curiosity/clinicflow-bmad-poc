@@ -5,13 +5,16 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import create_engine, pool
 
-import clinicflow_api.auth.models  # noqa: F401 - registers its tables for autogenerate
+import clinicflow_api.appointments.models
+import clinicflow_api.auth.models
+import clinicflow_api.patients.models  # noqa: F401 - imported to register their tables
 from clinicflow_api.core.config import get_settings
 from clinicflow_api.db import to_sqlalchemy_url
 from clinicflow_api.models import Base
 
 config = context.config
-if config.config_file_name is not None:
+# The tests migrate in-process and check the app's logs, so their logging must stay as it is.
+if config.config_file_name is not None and not config.attributes.get("keep_logging"):
     fileConfig(config.config_file_name)
 
 # Each module's models must be imported above so autogenerate sees them.

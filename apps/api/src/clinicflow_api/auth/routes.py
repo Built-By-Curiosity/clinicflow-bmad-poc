@@ -8,6 +8,7 @@ from clinicflow_api.auth.dependencies import not_logged_in, require_roles
 from clinicflow_api.auth.models import Role, StaffUser
 from clinicflow_api.auth.schemas import (
     CreateStaffRequest,
+    DoctorListItem,
     LoggedInStaff,
     LoginRequest,
     LoginResponse,
@@ -19,6 +20,12 @@ from clinicflow_api.db import get_db
 login_router = APIRouter(prefix="/auth", tags=["auth"])
 require_admin = require_roles(Role.ADMIN)
 staff_router = APIRouter(prefix="/staff", tags=["staff"], dependencies=[Depends(require_admin)])
+
+doctors_router = APIRouter(
+    prefix="/doctors",
+    tags=["staff"],
+    dependencies=[Depends(require_roles(Role.RECEPTIONIST, Role.ADMIN))],
+)
 
 # The id column is a 32-bit integer; a larger number would fail in the query.
 StaffId = Annotated[int, Path(ge=1, le=2**31 - 1)]
@@ -33,6 +40,11 @@ def login(
     except service.InvalidCredentialsError:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Wrong email or password") from None
     return LoginResponse(access_token=token, staff=LoggedInStaff.model_validate(staff))
+
+
+@doctors_router.get("", response_model=list[DoctorListItem])
+def list_doctors(db: Annotated[Session, Depends(get_db)]) -> list[StaffUser]:
+    return service.list_doctors(db)
 
 
 @staff_router.get("", response_model=list[StaffListItem])

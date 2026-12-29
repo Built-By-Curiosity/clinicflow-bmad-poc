@@ -110,7 +110,8 @@ table (status and sent time per row) after the scripted scenario.
   no two `booked` rows share a doctor with overlapping time ranges, and no two `booked` rows share a
   patient with overlapping time ranges. The API turns a constraint violation into HTTP 409 with a
   plain reason ("doctor busy" / "patient busy"). A pre-check may give a friendlier message, but the
-  constraint is the guard.
+  constraint is the guard. The service locks the doctor row, then the patient row, before writing:
+  without that, two simultaneous clashing requests can end in a deadlock error (CLIN-4).
 - **Why:** an application-only check passes two simultaneous requests; the constraint cannot be raced.
   Available in PostgreSQL 16 (CI) and 18 (dev).
 
@@ -139,7 +140,8 @@ table (status and sent time per row) after the scripted scenario.
 - **Binds:** all
 - **Prevents:** reminders an hour off around daylight-saving changes; daily views cut at the wrong
   midnight (OQ-7).
-- **Rule:** every stored instant is `timestamptz` (UTC). One setting `CLINIC_TZ=America/Chicago`.
+- **Rule:** every stored instant is `timestamptz` (UTC). One setting `CLINIC_TZ=America/Chicago`,
+  read by the API and the web app.
   Weekly hours are local wall-clock times, turned into instants per date with Python `zoneinfo`.
   "Today" in views is the clinic's local date. Appointments start on a 15-minute grid in local time.
   Reminder due time = appointment start minus exactly 24 h or 2 h (an elapsed duration).
@@ -177,7 +179,9 @@ table (status and sent time per row) after the scripted scenario.
 ### AD-9 — Patient fields never reach logs [ADOPTED]
 - **Binds:** all
 - **Prevents:** INV-7 breaches.
-- **Rule:** log calls take ids only; the error handler logs the exception type only (baseline);
+- **Rule:** log calls take ids only; unexpected errors are caught in a middleware that logs the
+  exception type and place only, so the server never prints the message (CLIN-4); patient fields never
+  go in a URL, because the server logs every request line;
   validation errors are returned to the client, never logged. The shared test suite captures logs
   during the scenario and fails on any synthetic patient name, phone or date of birth.
 
@@ -228,7 +232,7 @@ table (status and sent time per row) after the scripted scenario.
 | Ids | integer primary keys (`id`), foreign keys `<noun>_id` |
 | Table names | plural snake_case (`appointments`, `audit_entries`) |
 | Times on the wire | ISO 8601 with offset; the API returns UTC, the web shows clinic time |
-| Errors | FastAPI default `{"detail": ...}`; 401 no/expired token, 403 wrong role, 404, 409 clash, 422 validation (type, field and message only, never the rejected input) |
+| Errors | FastAPI default `{"detail": ...}`; 401 no/expired token, 403 wrong role, 404, 409 with a plain reason when the current state refuses it ("doctor busy", "outside hours", "in the past"), 422 validation (type, field and message only, never the rejected input) |
 | Roles | `ADMIN`, `DOCTOR`, `RECEPTIONIST` exactly |
 | Migrations | one Alembic revision per story that changes schema; never edit a merged revision |
 | Config | environment variables via `Settings`; new keys added to `.env.example` |
@@ -236,7 +240,7 @@ table (status and sent time per row) after the scripted scenario.
 | Tests | API tests use the rolled-back `db_session` fixture; each invariant has a named test |
 | Web screens | one `PAGES` list (`apps/web/src/pages/index.tsx`) with URL hash, label and allowed roles; it drives the menu and the access check (CLIN-2) |
 | Current time | services read "now" from one injectable clock, never `datetime.now()` directly |
-| Patient table ownership | E04 creates the minimal `patients` table (name, date of birth, phone) inside the `patients` module; E02 adds intake and search there, without renaming columns |
+| Patient table ownership | E04 creates the minimal `patients` table (`first_name`, `last_name`, `date_of_birth`, `phone`) inside the `patients` module; E02 adds intake and search there, without renaming columns |
 
 ## Stack
 
@@ -281,10 +285,9 @@ apps/web/src/
 
 ```mermaid
 erDiagram
-  STAFF_USERS ||--o| DOCTORS : "is"
-  DOCTORS ||--o{ WEEKLY_HOURS : "works"
-  DOCTORS ||--o{ TIME_OFF : "is away"
-  DOCTORS ||--o{ APPOINTMENTS : "sees"
+  STAFF_USERS ||--o{ WEEKLY_HOURS : "works"
+  STAFF_USERS ||--o{ TIME_OFF : "is away"
+  STAFF_USERS ||--o{ APPOINTMENTS : "sees"
   PATIENTS ||--|| INTAKES : "has"
   PATIENTS ||--o{ APPOINTMENTS : "books"
   APPOINTMENTS ||--o{ REMINDERS : "plans"
@@ -292,14 +295,17 @@ erDiagram
   STAFF_USERS ||--o{ AUDIT_ENTRIES : "acts in"
 ```
 
+A doctor is a staff user with role DOCTOR: `doctor_id` points to `staff_users`, and there is no
+`doctors` table (owner, 2026-12-29, CLIN-4).
+
 ## Contract index
 
 | Contract | Status | Owning epic | Canonical path |
 | --- | --- | --- | --- |
 | HTTP API (all routes) | baseline | all | `packages/api-types/openapi.json` (generated) |
 | Role dependency `require_roles` | built (CLIN-2) | E01 | `apps/api/src/clinicflow_api/auth/dependencies.py` |
-| `availability.is_bookable()` | planned | E03 (stub in E04) | `apps/api/src/clinicflow_api/availability/service.py` |
-| Reminder planning call | planned | E06 (stub in E04) | `apps/api/src/clinicflow_api/reminders/service.py` |
+| `availability.is_bookable(db, doctor_id, starts_at, ends_at)` | clinic hours only (CLIN-4) | E03 (stub in E04) | `apps/api/src/clinicflow_api/availability/service.py` |
+| Reminder planning call `plan_for_appointment(db, appointment_id)` | no-op (CLIN-4) | E06 (stub in E04) | `apps/api/src/clinicflow_api/reminders/service.py` |
 
 ## Capability map
 
