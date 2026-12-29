@@ -1,4 +1,4 @@
-"""SQLAlchemy models. Baseline: the declarative Base only; models are added by stories."""
+"""The declarative Base. Each module keeps its own models (e.g. auth/models.py)."""
 
 from sqlalchemy.orm import DeclarativeBase
 

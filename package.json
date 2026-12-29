@@ -25,6 +25,7 @@
     "e2e": "npm run e2e -w @clinicflow/web",
     "api-types": "uv --directory apps/api run python -m clinicflow_api.export_openapi ../../packages/api-types/openapi.json && npm run generate -w @clinicflow/api-types",
     "db:upgrade": "uv --directory apps/api run alembic upgrade head",
+    "db:seed": "uv --directory apps/api run python -m clinicflow_api.seed",
     "db:revision": "uv --directory apps/api run alembic revision --autogenerate -m",
     "format": "prettier --write . && uv --directory apps/api run ruff format ."
   },

@@ -161,6 +161,8 @@ table (status and sent time per row) after the scripted scenario.
 - **Prevents:** a route shipped without a role check (INV-4, INV-5).
 - **Rule:** every router uses the dependency `require_roles(...)`; only `/health` and `/auth/login`
   are public. A test walks every registered route and fails if any other route lacks the dependency.
+  FastAPI's own docs pages (`/docs`, `/redoc`, `/openapi.json`) are served only when
+  `APP_ENV=development`.
 - **Why:** turns the safety rule into a build failure instead of a review item.
 
 ### AD-8 — Audit entry in the same transaction
@@ -225,12 +227,13 @@ table (status and sent time per row) after the scripted scenario.
 | Ids | integer primary keys (`id`), foreign keys `<noun>_id` |
 | Table names | plural snake_case (`appointments`, `audit_entries`) |
 | Times on the wire | ISO 8601 with offset; the API returns UTC, the web shows clinic time |
-| Errors | FastAPI default `{"detail": ...}`; 401 no/expired token, 403 wrong role, 404, 409 clash, 422 validation |
+| Errors | FastAPI default `{"detail": ...}`; 401 no/expired token, 403 wrong role, 404, 409 clash, 422 validation (type, field and message only, never the rejected input) |
 | Roles | `ADMIN`, `DOCTOR`, `RECEPTIONIST` exactly |
 | Migrations | one Alembic revision per story that changes schema; never edit a merged revision |
 | Config | environment variables via `Settings`; new keys added to `.env.example` |
 | Logging | `get_logger(__name__)`, ids only (AD-9) |
 | Tests | API tests use the rolled-back `db_session` fixture; each invariant has a named test |
+| Web screens | one `PAGES` list (`apps/web/src/pages/index.tsx`) with URL hash, label and allowed roles; it drives the menu and the access check (CLIN-2) |
 | Current time | services read "now" from one injectable clock, never `datetime.now()` directly |
 | Patient table ownership | E04 creates the minimal `patients` table (name, date of birth, phone) inside the `patients` module; E02 adds intake and search there, without renaming columns |
 
@@ -293,7 +296,7 @@ erDiagram
 | Contract | Status | Owning epic | Canonical path |
 | --- | --- | --- | --- |
 | HTTP API (all routes) | baseline | all | `packages/api-types/openapi.json` (generated) |
-| Role dependency `require_roles` | planned | E01 | `apps/api/src/clinicflow_api/auth/` |
+| Role dependency `require_roles` | built (CLIN-2) | E01 | `apps/api/src/clinicflow_api/auth/dependencies.py` |
 | `availability.is_bookable()` | planned | E03 (stub in E04) | `apps/api/src/clinicflow_api/availability/service.py` |
 | Reminder planning call | planned | E06 (stub in E04) | `apps/api/src/clinicflow_api/reminders/service.py` |
 
@@ -316,7 +319,6 @@ erDiagram
 | Duplicate-match query details (D-10) | E02 | E02 inception |
 | How E03 shows appointments left outside new hours | E03 | E03 inception |
 | Dashboard query shape and counts | E05 | E05 inception |
-| Web routing and component structure | E01 (first UI) | E01 inception |
 | Real email/SMS provider and consent (OQ-3 gate) | future pilot | before any real provider |
 
 ## Open questions

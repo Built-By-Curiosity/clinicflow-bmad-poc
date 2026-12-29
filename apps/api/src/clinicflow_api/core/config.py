@@ -19,6 +19,10 @@ class Settings(BaseSettings):
     )
     database_url: str = Field(min_length=1, validation_alias="DATABASE_URL")
     jwt_secret: str = Field(min_length=16, validation_alias="JWT_SECRET", repr=False)
+    # Password of every seeded account; only the seed script needs it.
+    seed_staff_password: str | None = Field(
+        default=None, validation_alias="SEED_STAFF_PASSWORD", repr=False
+    )
     cors_origins: list[str] = Field(
         default=["http://localhost:5173"], validation_alias="CORS_ORIGINS"
     )

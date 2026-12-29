@@ -12,7 +12,8 @@ concurrency:
 env:
   # CI-only dummy values - not secrets.
   DATABASE_URL: postgresql://clinic:clinic@localhost:5432/clinicflow_test
-  JWT_SECRET: ci-only-dummy-secret-value
+  JWT_SECRET: ci-only-dummy-secret-value-not-a-real-secret
+  SEED_STAFF_PASSWORD: ci-only-dummy-password
   APP_ENV: test
 
 jobs:
