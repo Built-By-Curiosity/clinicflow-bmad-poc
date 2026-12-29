@@ -1,0 +1,53 @@
+# Epics of initiative-clinicflow-mvp (Jira CLIN-1), adopted verbatim from the PRD Epic map.
+# Table order is build order: E01 -> E04 -> E02 -> E03 -> E05 -> E06.
+
+[[epic]]
+id = 1
+slug = "epic-staff-access"
+title = "Staff access"
+description = "The manager creates staff accounts; each role logs in and gets only its routes."
+covers = ["CAP-1"]
+
+[[epic]]
+id = 2
+slug = "epic-booking"
+title = "Booking"
+description = "Receptionists book, reschedule and cancel; a clash for the doctor or the patient is refused and every change is audited."
+covers = ["CAP-4"]
+okrs = ["OKR-1", "OKR-3"]
+after = [{ epic = 1, needs = "login and require_roles on every route" }]
+
+[[epic]]
+id = 3
+slug = "epic-patients-intake"
+title = "Patients and intake"
+description = "Receptionists search, register and capture intake once; a likely duplicate triggers a warning."
+covers = ["CAP-2"]
+okrs = ["OKR-2", "OKR-1"]
+after = [{ epic = 1, needs = "login and require_roles on every route" }, { epic = 2, needs = "the minimal patients table E04 creates" }]
+
+[[epic]]
+id = 4
+slug = "epic-availability"
+title = "Availability"
+description = "Doctors set their own hours and the manager can edit any doctor's hours; a booking outside them is refused."
+covers = ["CAP-3"]
+okrs = ["OKR-1"]
+after = [{ epic = 1, needs = "login and require_roles on every route" }, { epic = 2, needs = "the is_bookable() call inside the booking transaction" }]
+
+[[epic]]
+id = 5
+slug = "epic-daily-views"
+title = "Daily views"
+description = "Each role opens on its own day: front desk all doctors, a doctor their own list, the manager everything plus counts."
+covers = ["CAP-5"]
+after = [{ epic = 1, needs = "login and roles" }, { epic = 2, needs = "appointments and audit entries" }, { epic = 3, needs = "intake reason for visit" }, { epic = 4, needs = "weekly hours for free slots" }]
+
+[[epic]]
+id = 6
+slug = "epic-reminders"
+title = "Reminders"
+description = "Reminders are planned, replaced and skipped by rule and recorded by the mock sender; the OKR-3 scenario reads 100%."
+covers = ["CAP-6"]
+okrs = ["OKR-3"]
+after = [{ epic = 2, needs = "the plan_for_appointment / cancel_for_appointment calls in book, reschedule and cancel" }, { epic = 3, needs = "the optional patient email field" }]

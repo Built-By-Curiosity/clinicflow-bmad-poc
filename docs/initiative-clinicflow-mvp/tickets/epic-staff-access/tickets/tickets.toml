@@ -1,0 +1,31 @@
+# Stories of epic-staff-access (E01). Table order is build order.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Staff log in and get only their role's routes"
+description = "Seeded staff log in with email and password and see only their role's screens; a missing, expired or wrong-role token is refused."
+verify = "Log in as the seeded receptionist, open an admin URL and get refused; wait past expiry (or use an expired token) and land on the login screen."
+covers = ["E01-REQ-01", "E01-REQ-02", "E01-REQ-03", "E01-REQ-04", "E01-REQ-05", "E01-REQ-06", "E01-REQ-07", "E01-REQ-08"]
+invariants = ["INV-4", "INV-5", "INV-9", "INV-10"]
+context = ["docs/architecture.md", "docs/prd.md"]
+references = ["architecture — docs/architecture.md (AD-6, AD-7, AD-12)"]
+after = []
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Manager manages staff accounts"
+description = "The practice manager creates and disables staff accounts from the web app; other roles are refused."
+verify = "As ADMIN create a receptionist, log in as them, then disable them and see their next login refused."
+covers = ["E01-REQ-09", "E01-REQ-10", "E01-REQ-11", "E01-REQ-12"]
+invariants = ["INV-5", "INV-8", "INV-9"]
+context = ["docs/architecture.md", "docs/prd.md"]
+references = ["architecture — docs/architecture.md (AD-6, AD-7)"]
+after = [1]
+hitl = false
+risk = "medium"
+refine = true
