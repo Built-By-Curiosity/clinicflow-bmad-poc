@@ -4,6 +4,7 @@ import type { StaffApi } from '../api/client';
 import { AppointmentsPage } from './AppointmentsPage';
 import { AvailabilityPage } from './AvailabilityPage';
 import { BookingPage } from './BookingPage';
+import { MyDayPage } from './MyDayPage';
 import { StaffPage } from './StaffPage';
 
 interface Page {
@@ -14,21 +15,22 @@ interface Page {
   render: (api: StaffApi, me: LoginResponse['staff']) => ReactNode;
 }
 
-export const HOME: Page = {
-  hash: '#/',
-  label: 'Home',
-  roles: ['ADMIN', 'DOCTOR', 'RECEPTIONIST'],
-  render: () => <h2>Home</h2>,
-};
-
-/** Each story adds its screens here; the menu and the access check both read this list. */
+/**
+ * The menu and the access check both read this list. A role's first page is its own day, where it
+ * lands after login.
+ */
 export const PAGES: readonly Page[] = [
-  HOME,
+  {
+    hash: '#/my-day',
+    label: 'My day',
+    roles: ['DOCTOR'],
+    render: (api, me) => <MyDayPage api={api} myId={me.id} />,
+  },
   {
     hash: '#/appointments',
     label: 'Appointments',
     roles: ['ADMIN', 'RECEPTIONIST'],
-    render: (api) => <AppointmentsPage api={api} />,
+    render: (api, me) => <AppointmentsPage api={api} showCounts={me.role === 'ADMIN'} />,
   },
   {
     hash: '#/book',

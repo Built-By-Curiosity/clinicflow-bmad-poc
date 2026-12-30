@@ -871,6 +871,188 @@
           }
         }
       }
+    },
+    "/dashboard/free-slots": {
+      "get": {
+        "tags": [
+          "dashboard"
+        ],
+        "summary": "Read Free Slots",
+        "operationId": "read_free_slots_dashboard_free_slots_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A date in clinic time; the clinic's today when left out",
+              "title": "Date"
+            },
+            "description": "A date in clinic time; the clinic's today when left out"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FreeSlots"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dashboard/counts": {
+      "get": {
+        "tags": [
+          "dashboard"
+        ],
+        "summary": "Read Daily Counts",
+        "operationId": "read_daily_counts_dashboard_counts_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A date in clinic time; the clinic's today when left out",
+              "title": "Date"
+            },
+            "description": "A date in clinic time; the clinic's today when left out"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyCounts"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dashboard/doctors/{doctor_id}": {
+      "get": {
+        "tags": [
+          "dashboard"
+        ],
+        "summary": "Read Doctor Day",
+        "operationId": "read_doctor_day_dashboard_doctors__doctor_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "doctor_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Doctor Id"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A date in clinic time; the clinic's today when left out",
+              "title": "Date"
+            },
+            "description": "A date in clinic time; the clinic's today when left out"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoctorDay"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1089,6 +1271,131 @@
         ],
         "title": "CreateStaffRequest"
       },
+      "DailyCounts": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "appointments": {
+            "type": "integer",
+            "title": "Appointments"
+          },
+          "cancellations": {
+            "type": "integer",
+            "title": "Cancellations"
+          },
+          "late_cancellations": {
+            "type": "integer",
+            "title": "Late Cancellations"
+          },
+          "reminders_queued": {
+            "type": "integer",
+            "title": "Reminders Queued"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "appointments",
+          "cancellations",
+          "late_cancellations",
+          "reminders_queued"
+        ],
+        "title": "DailyCounts",
+        "description": "Of the appointments scheduled for one clinic-local date."
+      },
+      "DoctorDay": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "appointments": {
+            "items": {
+              "$ref": "#/components/schemas/DoctorDayItem"
+            },
+            "type": "array",
+            "title": "Appointments"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "appointments"
+        ],
+        "title": "DoctorDay"
+      },
+      "DoctorDayItem": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At"
+          },
+          "length_minutes": {
+            "type": "integer",
+            "title": "Length Minutes"
+          },
+          "patient_name": {
+            "type": "string",
+            "title": "Patient Name"
+          },
+          "reason_for_visit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason For Visit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "starts_at",
+          "length_minutes",
+          "patient_name",
+          "reason_for_visit"
+        ],
+        "title": "DoctorDayItem"
+      },
+      "DoctorFreeSlots": {
+        "properties": {
+          "doctor_id": {
+            "type": "integer",
+            "title": "Doctor Id"
+          },
+          "doctor_name": {
+            "type": "string",
+            "title": "Doctor Name"
+          },
+          "starts": {
+            "items": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "type": "array",
+            "title": "Starts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "doctor_id",
+          "doctor_name",
+          "starts"
+        ],
+        "title": "DoctorFreeSlots"
+      },
       "DoctorListItem": {
         "properties": {
           "id": {
@@ -1129,6 +1436,29 @@
         ],
         "title": "DuplicateWarning",
         "description": "Nothing was created: these patients have the same name and date of birth."
+      },
+      "FreeSlots": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "doctors": {
+            "items": {
+              "$ref": "#/components/schemas/DoctorFreeSlots"
+            },
+            "type": "array",
+            "title": "Doctors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "doctors"
+        ],
+        "title": "FreeSlots",
+        "description": "Every active doctor's free 15-minute starts on one clinic-local date."
       },
       "HTTPValidationError": {
         "properties": {

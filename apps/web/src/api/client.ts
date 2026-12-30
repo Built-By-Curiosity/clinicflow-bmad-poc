@@ -3,8 +3,11 @@ import type {
   AppointmentResponse,
   BookAppointmentRequest,
   CreateStaffRequest,
+  DailyCounts,
+  DoctorDay,
   DoctorListItem,
   DuplicateWarning,
+  FreeSlots,
   HealthResponse,
   LoginRequest,
   LoginResponse,
@@ -93,6 +96,13 @@ export function createStaffApi(token: string, onSessionEnded: () => void) {
       request<WeeklySchedule>('GET', `/doctors/${doctorId}/weekly-hours`),
     saveWeeklyHours: (doctorId: number, week: WeeklySchedule) =>
       request<WeeklySchedule>('PUT', `/doctors/${doctorId}/weekly-hours`, week),
+    readFreeSlots: (date: string) =>
+      request<FreeSlots>('GET', `/dashboard/free-slots?date=${encodeURIComponent(date)}`),
+    readDailyCounts: (date: string) =>
+      request<DailyCounts>('GET', `/dashboard/counts?date=${encodeURIComponent(date)}`),
+    /** The clinic's today, by the API's clock. */
+    readDoctorDay: (doctorId: number) =>
+      request<DoctorDay>('GET', `/dashboard/doctors/${doctorId}`),
     listTimeOff: (doctorId: number) =>
       request<TimeOffItem[]>('GET', `/doctors/${doctorId}/time-off`),
     addTimeOff: (doctorId: number, block: TimeOffRequest) =>

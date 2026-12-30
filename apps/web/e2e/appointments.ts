@@ -5,6 +5,7 @@ export const ODALYS = '(312) 555-0101';
 export const BRAM = '(312) 555-0102';
 export const IMOGEN = '(312) 555-0103';
 export const RUFUS = '(312) 555-0104';
+export const CASPIAN = '(312) 555-0108';
 export const CLEMENTINE = '(312) 555-0115';
 export const GIDEON = '(312) 555-0116';
 export const LAZLO = '(312) 555-0118';
@@ -22,6 +23,11 @@ export function unusedMonday(): string {
 export async function pickPatient(page: Page, phone: string) {
   const other = page.getByRole('button', { name: 'Choose another patient' });
   if (await other.isVisible()) await other.click();
+  await findAndPick(page, phone);
+}
+
+/** From the search step. */
+export async function findAndPick(page: Page, phone: string) {
   await page.getByLabel('Phone', { exact: true }).fill(phone);
   await page.getByRole('button', { name: 'Find by phone' }).click();
   await page.getByRole('button', { name: /^Book / }).click();

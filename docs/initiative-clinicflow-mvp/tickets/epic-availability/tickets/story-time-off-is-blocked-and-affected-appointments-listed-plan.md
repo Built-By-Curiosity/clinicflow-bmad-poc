@@ -3,7 +3,7 @@ title: "CLIN-8: Time off is blocked and affected appointments listed"
 type: feature
 ticket: '2'
 created: '2026-12-30'
-status: built
+status: done
 baseline_revision: 'fb3f5d2fc3d69a22289f25adfdda890debfdcb13'
 route: full
 route_source: auto
