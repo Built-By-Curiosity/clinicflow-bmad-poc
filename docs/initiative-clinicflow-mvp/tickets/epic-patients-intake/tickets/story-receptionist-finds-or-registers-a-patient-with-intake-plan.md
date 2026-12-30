@@ -3,7 +3,7 @@ title: "CLIN-6: Receptionist finds or registers a patient with intake"
 type: feature
 ticket: '1'
 created: '2026-12-30'
-status: built
+status: done
 baseline_revision: '4711ffdfa0f81662ba451042c4cec1a62c7a1493'
 route: full
 route_source: auto

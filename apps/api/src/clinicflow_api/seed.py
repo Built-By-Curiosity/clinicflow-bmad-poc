@@ -4,13 +4,14 @@ SYNTHETIC people only. Safe to run again: it adds what is missing and changes no
 """
 
 import sys
-from datetime import date
+from datetime import date, time
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from clinicflow_api.auth.models import Role, StaffUser
 from clinicflow_api.auth.service import BCRYPT_MAX_BYTES, hash_password
+from clinicflow_api.availability.models import WeeklyHours
 from clinicflow_api.core.config import get_settings
 from clinicflow_api.db import get_engine
 from clinicflow_api.patients.models import Intake, Patient
@@ -22,6 +23,12 @@ STAFF = [
     ("lucia.moreno@maplegrove.example.com", "Dr. Lucia Moreno", Role.DOCTOR),
     ("priya.nolan@maplegrove.example.com", "Priya Nolan", Role.RECEPTIONIST),
     ("jamie.ortega@maplegrove.example.com", "Jamie Ortega", Role.RECEPTIONIST),
+]
+
+# Mon-Fri 08:00-17:00 and Sat 09:00-13:00, as (weekday, start, end); Monday is 0.
+OPENING_HOURS = [
+    *((weekday, time(8), time(17)) for weekday in range(5)),
+    (5, time(9), time(13)),
 ]
 
 # Fictional people; 555-01xx numbers are reserved for fiction.
@@ -105,10 +112,19 @@ def seed_patients(db: Session) -> None:
 
 def seed_staff(db: Session, password: str) -> None:
     existing = set(db.scalars(select(StaffUser.email)))
-    db.add_all(
+    created = [
         StaffUser(email=email, name=name, role=role, password_hash=hash_password(password))
         for email, name, role in STAFF
         if email not in existing
+    ]
+    db.add_all(created)
+    db.flush()
+    # Only together with the account: a doctor without hours may have removed them on purpose.
+    db.add_all(
+        WeeklyHours(doctor_id=staff.id, weekday=weekday, start_time=start, end_time=end)
+        for staff in created
+        if staff.role == Role.DOCTOR
+        for weekday, start, end in OPENING_HOURS
     )
     db.commit()
 

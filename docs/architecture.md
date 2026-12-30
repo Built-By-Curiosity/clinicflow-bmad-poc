@@ -132,9 +132,9 @@ table (status and sent time per row) after the scripted scenario.
 - **Rule:** `appointments` calls `availability.is_bookable()` inside the same transaction that inserts
   or moves the appointment. Changing hours never cancels existing appointments; E03 lists any that
   fall outside new hours.
-- **Build order:** until E03 lands, `availability.is_bookable()` checks the clinic opening hours from
-  the ticket (Mon–Fri 08:00–17:00, Sat 09:00–13:00, clinic time). E03 replaces the body with
-  per-doctor weekly hours and time off; the signature stays.
+- **Built (CLIN-7):** `availability.is_bookable()` reads the doctor's weekly hours; a visit must fit inside one
+  range. A doctor without hours cannot be booked (owner, 2026-12-30). Saving hours locks the doctor's row,
+  as booking does. CLIN-8 adds time off; the signature stays.
 - **Why:** an exclusion constraint cannot express "inside weekly hours"; a hours edit racing a booking
   is negligible at this scale.
 
@@ -307,11 +307,15 @@ A doctor is a staff user with role DOCTOR: `doctor_id` points to `staff_users`, 
 | --- | --- | --- | --- |
 | HTTP API (all routes) | baseline | all | `packages/api-types/openapi.json` (generated) |
 | Role dependency `require_roles` | built (CLIN-2) | E01 | `apps/api/src/clinicflow_api/auth/dependencies.py` |
-| `availability.is_bookable(db, doctor_id, starts_at, ends_at)` | clinic hours only (CLIN-4) | E03 (stub in E04) | `apps/api/src/clinicflow_api/availability/service.py` |
+| `availability.is_bookable(db, doctor_id, starts_at, ends_at)` | weekly hours (CLIN-7); time off follows in CLIN-8 | E03 | `apps/api/src/clinicflow_api/availability/service.py` |
 | Reminder calls `plan_for_appointment(db, appointment_id)` and `cancel_for_appointment(db, appointment_id)` | no-ops (CLIN-4, CLIN-5) | E06 (stub in E04) | `apps/api/src/clinicflow_api/reminders/service.py` |
 
 `GET /appointments?date=` (CLIN-5, module `appointments`) lists one clinic-local date for all doctors, for
 RECEPTIONIST and ADMIN; E05 can build its daily views on `appointments.service.list_day()`.
+
+Weekly hours (CLIN-7, module `availability`): `GET` and `PUT /doctors/{doctor_id}/weekly-hours`, for the doctor
+themselves and any ADMIN. A `PUT` replaces the whole week. Weekdays count from Monday = 0, times are clinic
+wall-clock times, and ranges of one day must not overlap or touch.
 
 Patients (CLIN-6, module `patients`), for RECEPTIONIST and ADMIN:
 

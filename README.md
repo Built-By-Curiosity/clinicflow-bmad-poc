@@ -15,7 +15,7 @@ cp .env.example .env          # then fill DATABASE_URL, JWT_SECRET and SEED_STAF
 npm install
 uv --directory apps/api sync
 npm run db:upgrade
-npm run db:seed               # 6 fictional staff accounts, 20 patients with intake
+npm run db:seed               # 6 fictional staff, doctors' hours, 20 patients
 npx -w @clinicflow/web playwright install chromium
 ```
 
@@ -41,7 +41,7 @@ accounts keep the password they were created with.
 | `npm test`                     | pytest (api) against real Postgres                                   |
 | `npm run e2e`                  | Playwright; starts api + web itself                                  |
 | `npm run api-types`            | Regenerate `packages/api-types` from the API's OpenAPI spec          |
-| `npm run db:seed`              | Create the fictional staff and patients (safe to run twice)          |
+| `npm run db:seed`              | Create the fictional staff, hours and patients (safe to run twice)   |
 | `npm run db:revision -- "msg"` | New Alembic migration (autogenerate)                                 |
 
 ## Layout

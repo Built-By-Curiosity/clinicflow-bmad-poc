@@ -90,6 +90,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/doctors/{doctor_id}/weekly-hours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Weekly Hours */
+        get: operations["read_weekly_hours_doctors__doctor_id__weekly_hours_get"];
+        /** Save Weekly Hours */
+        put: operations["save_weekly_hours_doctors__doctor_id__weekly_hours_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/patients/search": {
         parameters: {
             query?: never;
@@ -299,6 +317,24 @@ export interface components {
             /** Service */
             service: string;
         };
+        /** HoursRange */
+        HoursRange: {
+            /**
+             * Weekday
+             * @description Monday is 0
+             */
+            weekday: number;
+            /**
+             * Start Time
+             * Format: time
+             */
+            start_time: string;
+            /**
+             * End Time
+             * Format: time
+             */
+            end_time: string;
+        };
         /** LoggedInStaff */
         LoggedInStaff: {
             /** Id */
@@ -436,6 +472,14 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /**
+         * WeeklySchedule
+         * @description A doctor's whole week. No ranges means that the doctor cannot be booked.
+         */
+        WeeklySchedule: {
+            /** Ranges */
+            ranges: components["schemas"]["HoursRange"][];
         };
     };
     responses: never;
@@ -599,6 +643,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DoctorListItem"][];
+                };
+            };
+        };
+    };
+    read_weekly_hours_doctors__doctor_id__weekly_hours_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doctor_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeeklySchedule"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_weekly_hours_doctors__doctor_id__weekly_hours_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doctor_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WeeklySchedule"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeeklySchedule"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

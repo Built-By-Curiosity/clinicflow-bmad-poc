@@ -13,6 +13,7 @@ import type {
   RegisterPatientRequest,
   RescheduleRequest,
   StaffListItem,
+  WeeklySchedule,
 } from '@clinicflow/api-types';
 
 export const API_URL: string = import.meta.env.VITE_API_URL ?? 'http://localhost:8000';
@@ -65,7 +66,11 @@ export async function logIn(credentials: LoginRequest): Promise<LoginResponse | 
 
 /** Calls that need a login. Any 401 ends the session through `onSessionEnded`. */
 export function createStaffApi(token: string, onSessionEnded: () => void) {
-  async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
+  async function request<T>(
+    method: 'GET' | 'POST' | 'PUT',
+    path: string,
+    body?: unknown,
+  ): Promise<T> {
     const res = await fetch(`${API_URL}${path}`, {
       method,
       headers: {
@@ -83,6 +88,10 @@ export function createStaffApi(token: string, onSessionEnded: () => void) {
     listStaff: () => request<StaffListItem[]>('GET', '/staff'),
     createStaff: (staff: CreateStaffRequest) => request<StaffListItem>('POST', '/staff', staff),
     listDoctors: () => request<DoctorListItem[]>('GET', '/doctors'),
+    readWeeklyHours: (doctorId: number) =>
+      request<WeeklySchedule>('GET', `/doctors/${doctorId}/weekly-hours`),
+    saveWeeklyHours: (doctorId: number, week: WeeklySchedule) =>
+      request<WeeklySchedule>('PUT', `/doctors/${doctorId}/weekly-hours`, week),
     searchPatients: (search: PatientSearch) =>
       request<PatientListItem[]>('POST', '/patients/search', search),
     registerPatient: (patient: RegisterPatientRequest) =>
