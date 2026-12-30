@@ -40,6 +40,7 @@ from clinicflow_api.db import get_db, get_engine  # noqa: E402
 from clinicflow_api.main import create_app  # noqa: E402
 from clinicflow_api.models import Base  # noqa: E402
 from clinicflow_api.patients.models import Patient  # noqa: E402
+from clinicflow_api.reminders.models import Reminder  # noqa: E402
 from clinicflow_api.seed import CONTACT_PHONES, INTAKES, OPENING_HOURS, PATIENTS  # noqa: E402
 
 _migrated = False
@@ -359,6 +360,8 @@ def committed_desk(db_connection: Connection, clock: FakeClock) -> Iterator[Desk
         finally:
             db.execute(delete(AuditEntry).where(AuditEntry.actor_id == staff[2].id))
             doctor_ids = [staff[0].id, staff[1].id]
+            theirs = select(Appointment.id).where(Appointment.doctor_id.in_(doctor_ids))
+            db.execute(delete(Reminder).where(Reminder.appointment_id.in_(theirs)))
             db.execute(delete(Appointment).where(Appointment.doctor_id.in_(doctor_ids)))
             db.execute(delete(TimeOff).where(TimeOff.doctor_id.in_(doctor_ids)))
             db.execute(delete(WeeklyHours).where(WeeklyHours.doctor_id.in_(doctor_ids)))

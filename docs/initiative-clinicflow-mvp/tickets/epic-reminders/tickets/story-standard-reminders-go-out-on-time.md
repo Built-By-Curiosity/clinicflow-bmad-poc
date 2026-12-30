@@ -57,3 +57,4 @@ Verify: with the test clock, book an appointment 3 days ahead, move the clock to
 ## Notes
 
 - Note: the patients seeded by epic-booking have no email (the optional email field comes with epic-patients-intake); this story's tests use patients with both email and phone.
+- Decision: 2026-12-30 — The basic rules of E06-REQ-08, E06-REQ-09 and E06-REQ-10 are built in CLIN-10 (owner), so that no wrong reminder goes out before CLIN-11.

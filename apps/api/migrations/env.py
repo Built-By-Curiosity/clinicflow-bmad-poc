@@ -8,7 +8,8 @@ from sqlalchemy import create_engine, pool
 import clinicflow_api.appointments.models
 import clinicflow_api.auth.models
 import clinicflow_api.availability.models
-import clinicflow_api.patients.models  # noqa: F401 - imported to register their tables
+import clinicflow_api.patients.models
+import clinicflow_api.reminders.models  # noqa: F401 - imported to register their tables
 from clinicflow_api.core.config import get_settings
 from clinicflow_api.db import to_sqlalchemy_url
 from clinicflow_api.models import Base
