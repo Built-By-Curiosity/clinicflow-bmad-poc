@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 from starlette.middleware.base import RequestResponseEndpoint
 
+from clinicflow_api.appointments.routes import affected_router
 from clinicflow_api.appointments.routes import router as appointments_router
 from clinicflow_api.auth.routes import doctors_router, login_router, staff_router
 from clinicflow_api.availability.routes import router as availability_router
@@ -70,6 +71,7 @@ def create_app() -> FastAPI:
     app.include_router(availability_router)
     app.include_router(patients_router)
     app.include_router(appointments_router)
+    app.include_router(affected_router)
 
     @app.exception_handler(RequestValidationError)
     async def invalid_request(_request: Request, exc: RequestValidationError) -> JSONResponse:

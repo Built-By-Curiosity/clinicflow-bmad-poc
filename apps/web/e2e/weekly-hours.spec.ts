@@ -1,34 +1,16 @@
 import { expect, test } from '@playwright/test';
-import type { Page } from '@playwright/test';
 import { THADDEUS, book, unusedMonday } from './appointments';
-import { ADMIN, RECEPTIONIST, logIn, menu } from './staff';
-
-async function switchTo(page: Page, email: string, password?: string) {
-  await page.getByRole('button', { name: 'Log out' }).click();
-  await logIn(page, email, password);
-}
+import { createDoctor, disableDoctor, switchTo } from './doctors';
+import { ADMIN, RECEPTIONIST, menu } from './staff';
 
 test('E03-REQ-01, 04, 06: a doctor sets hours, and booking outside them is refused', async ({
   page,
 }) => {
-  // Its own doctor: tests that run at the same time book the seeded ones.
-  const unique = Date.now();
-  const name = `Dr. Test Hours ${unique}`;
-  const email = `test.hours.${unique}@maplegrove.example.com`;
-  const password = 'synthetic-e2e-password';
-  await page.goto('/#/staff');
-  await logIn(page, ADMIN);
-  const account = page.getByRole('form', { name: 'New account' });
-  await account.getByLabel('Name').fill(name);
-  await account.getByLabel('Email').fill(email);
-  await account.getByLabel('Role').selectOption('DOCTOR');
-  await account.getByLabel('Password').fill(password);
-  await account.getByRole('button', { name: 'Create account' }).click();
-  await expect(page.getByRole('row', { name: email })).toContainText('Active');
+  const { name, email, password } = await createDoctor(page, 'Hours');
 
   await switchTo(page, email, password);
-  await expect(menu(page)).toHaveText(['Home', 'Weekly hours']);
-  await page.getByRole('link', { name: 'Weekly hours' }).click();
+  await expect(menu(page)).toHaveText(['Home', 'Availability']);
+  await page.getByRole('link', { name: 'Availability' }).click();
   await expect(page.getByText('No hours: appointments cannot be booked.')).toBeVisible();
   await page.getByRole('button', { name: 'Add hours' }).click();
   await page.getByLabel('Start, row 1').fill('12:00');
@@ -55,7 +37,7 @@ test('E03-REQ-01, 04, 06: a doctor sets hours, and booking outside them is refus
 
   // The ADMIN sees the stored week and covers for the doctor (E03-REQ-03).
   await switchTo(page, ADMIN);
-  await page.getByRole('link', { name: 'Weekly hours' }).click();
+  await page.getByRole('link', { name: 'Availability' }).click();
   await page.getByLabel('Doctor').selectOption(name);
   await expect(page.getByLabel('Day, row 1')).toHaveValue('0');
   await expect(page.getByLabel('Start, row 1')).toHaveValue('08:00');
@@ -69,9 +51,5 @@ test('E03-REQ-01, 04, 06: a doctor sets hours, and booking outside them is refus
   await expect(page.getByRole('status')).toHaveCount(0); // no longer what is stored
   await expect(page.getByLabel('Start, row 1')).toHaveValue('13:00');
 
-  await page.getByRole('link', { name: 'Staff accounts' }).click();
-  page.once('dialog', (dialog) => dialog.accept());
-  const row = page.getByRole('row', { name: email });
-  await row.getByRole('button', { name: 'Disable' }).click();
-  await expect(row).toContainText('Disabled');
+  await disableDoctor(page, email);
 });

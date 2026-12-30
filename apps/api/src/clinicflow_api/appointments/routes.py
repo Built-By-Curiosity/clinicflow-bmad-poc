@@ -25,6 +25,11 @@ require_front_desk = require_roles(Role.RECEPTIONIST, Role.ADMIN)
 router = APIRouter(
     prefix="/appointments", tags=["appointments"], dependencies=[Depends(require_front_desk)]
 )
+# Doctors change their own availability, so they may see what that affects.
+require_any_role = require_roles(*Role)
+affected_router = APIRouter(
+    prefix="/appointments", tags=["appointments"], dependencies=[Depends(require_any_role)]
+)
 
 
 # The id column is a 32-bit integer; a larger number would fail in the query.
@@ -43,18 +48,35 @@ def _refusals_as_http_errors() -> Iterator[None]:
         raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from None
 
 
-@router.get("", response_model=list[AppointmentListItem])
-def list_appointments(
-    day: Annotated[ClinicDate, Query(alias="date", description="A date in clinic time")], db: Db
-) -> list[AppointmentListItem]:
+def _list_items(found: list[tuple[Appointment, str, str]]) -> list[AppointmentListItem]:
     return [
         AppointmentListItem(
             **AppointmentResponse.model_validate(appointment).model_dump(),
             patient_name=patient_name,
             doctor_name=doctor_name,
         )
-        for appointment, patient_name, doctor_name in service.list_day(db, day)
+        for appointment, patient_name, doctor_name in found
     ]
+
+
+@router.get("", response_model=list[AppointmentListItem])
+def list_appointments(
+    day: Annotated[ClinicDate, Query(alias="date", description="A date in clinic time")], db: Db
+) -> list[AppointmentListItem]:
+    return _list_items(service.list_day(db, day))
+
+
+@affected_router.get("/outside-availability", response_model=list[AppointmentListItem])
+def list_outside_availability(
+    current: Annotated[CurrentStaff, Depends(require_any_role)],
+    db: Db,
+    clock: ClockDep,
+    doctor_id: Annotated[int | None, Query(ge=1, le=2**31 - 1)] = None,
+) -> list[AppointmentListItem]:
+    """All doctors' without `doctor_id`. A DOCTOR may only ask for their own."""
+    if current.role == Role.DOCTOR and current.id != doctor_id:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "You can only open your own appointments")
+    return _list_items(service.outside_availability(db, clock(), doctor_id))
 
 
 @router.post("", response_model=AppointmentResponse, status_code=status.HTTP_201_CREATED)

@@ -1,4 +1,4 @@
-import type { DoctorListItem, LoginResponse, WeeklySchedule } from '@clinicflow/api-types';
+import type { WeeklySchedule } from '@clinicflow/api-types';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { StaffApi } from '../api/client';
@@ -6,59 +6,6 @@ import { explainChangeError } from '../changeError';
 
 /** The API counts weekdays from Monday, which is 0. */
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-
-interface Props {
-  api: StaffApi;
-  me: LoginResponse['staff'];
-}
-
-/** A doctor sees their own week; an ADMIN picks a doctor first. */
-export function WeeklyHoursPage({ api, me }: Props) {
-  const isDoctor = me.role === 'DOCTOR';
-  const [doctors, setDoctors] = useState<DoctorListItem[] | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [pickedId, setPickedId] = useState<number | null>(null);
-  const [busy, setBusy] = useState(false);
-  const doctorId = isDoctor ? me.id : pickedId;
-
-  useEffect(() => {
-    if (isDoctor) return;
-    api
-      .listDoctors()
-      .then(setDoctors)
-      .catch(() => setFailed(true));
-  }, [api, isDoctor]);
-
-  return (
-    <>
-      <h2>Weekly hours</h2>
-      {failed && <p role="alert">Could not load the doctors. Try again later.</p>}
-      {!isDoctor && !failed && !doctors && <p>Loading…</p>}
-      {doctors && (
-        <p>
-          <label>
-            Doctor{' '}
-            <select
-              value={pickedId ?? ''}
-              disabled={busy}
-              onChange={(e) => setPickedId(Number(e.target.value) || null)}
-            >
-              <option value="">Choose…</option>
-              {doctors.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        </p>
-      )}
-      {doctorId !== null && (
-        <WeekForm key={doctorId} api={api} doctorId={doctorId} busy={busy} setBusy={setBusy} />
-      )}
-    </>
-  );
-}
 
 interface Row {
   key: number;
@@ -80,14 +27,16 @@ function toRows({ ranges }: WeeklySchedule): Row[] {
   return ranges.map((r) => newRow(r.weekday, r.start_time.slice(0, 5), r.end_time.slice(0, 5)));
 }
 
-interface WeekFormProps {
+interface Props {
   api: StaffApi;
   doctorId: number;
   busy: boolean;
   setBusy: (busy: boolean) => void;
+  /** The hours were, or may have been, saved. */
+  onChanged: () => void;
 }
 
-function WeekForm({ api, doctorId, busy, setBusy }: WeekFormProps) {
+export function WeekForm({ api, doctorId, busy, setBusy, onChanged }: Props) {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -132,6 +81,7 @@ function WeekForm({ api, doctorId, busy, setBusy }: WeekFormProps) {
       const whatNext = 'Press Save again: saving twice does no harm.';
       setRefusal(explainChangeError(e, 'saved', hint, whatNext));
     }
+    onChanged();
     setBusy(false);
   }
 
@@ -139,6 +89,7 @@ function WeekForm({ api, doctorId, busy, setBusy }: WeekFormProps) {
   if (!rows) return <p>Loading…</p>;
   return (
     <form onSubmit={submit} aria-label="Weekly hours">
+      <h3>Weekly hours</h3>
       <p>Times are in clinic time. For a break, add two times on the same day.</p>
       <fieldset disabled={busy}>
         {rows.length === 0 && <p>No hours: appointments cannot be booked.</p>}

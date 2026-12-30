@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import type { StaffApi } from '../api/client';
 import { explainChangeError } from '../changeError';
+import { AffectedAppointments } from '../components/AffectedAppointments';
 import { formatClinicTime, toClinicTime } from '../clinicTime';
 import { SlotFields, toRequest } from '../components/SlotFields';
 import type { Slot } from '../components/SlotFields';
@@ -166,6 +167,15 @@ export function AppointmentsPage({ api }: { api: StaffApi }) {
           onClose={() => start(null)}
         />
       )}
+      <AffectedAppointments
+        api={api}
+        version={version}
+        onShowDay={(a) => {
+          if (busy) return;
+          setDate(toClinicTime(a.starts_at).date);
+          start(null);
+        }}
+      />
     </>
   );
 }

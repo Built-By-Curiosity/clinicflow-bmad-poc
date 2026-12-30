@@ -13,6 +13,8 @@ import type {
   RegisterPatientRequest,
   RescheduleRequest,
   StaffListItem,
+  TimeOffItem,
+  TimeOffRequest,
   WeeklySchedule,
 } from '@clinicflow/api-types';
 
@@ -66,11 +68,9 @@ export async function logIn(credentials: LoginRequest): Promise<LoginResponse | 
 
 /** Calls that need a login. Any 401 ends the session through `onSessionEnded`. */
 export function createStaffApi(token: string, onSessionEnded: () => void) {
-  async function request<T>(
-    method: 'GET' | 'POST' | 'PUT',
-    path: string,
-    body?: unknown,
-  ): Promise<T> {
+  type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
+
+  async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
     const res = await fetch(`${API_URL}${path}`, {
       method,
       headers: {
@@ -81,6 +81,7 @@ export function createStaffApi(token: string, onSessionEnded: () => void) {
     });
     if (res.status === 401) onSessionEnded();
     if (!res.ok) throw await readError(res);
+    if (res.status === 204) return undefined as T;
     return (await res.json()) as T;
   }
 
@@ -92,6 +93,18 @@ export function createStaffApi(token: string, onSessionEnded: () => void) {
       request<WeeklySchedule>('GET', `/doctors/${doctorId}/weekly-hours`),
     saveWeeklyHours: (doctorId: number, week: WeeklySchedule) =>
       request<WeeklySchedule>('PUT', `/doctors/${doctorId}/weekly-hours`, week),
+    listTimeOff: (doctorId: number) =>
+      request<TimeOffItem[]>('GET', `/doctors/${doctorId}/time-off`),
+    addTimeOff: (doctorId: number, block: TimeOffRequest) =>
+      request<TimeOffItem>('POST', `/doctors/${doctorId}/time-off`, block),
+    removeTimeOff: (doctorId: number, id: number) =>
+      request<void>('DELETE', `/doctors/${doctorId}/time-off/${id}`),
+    /** One doctor's, or everyone's. */
+    listOutsideAvailability: (doctorId?: number) =>
+      request<AppointmentListItem[]>(
+        'GET',
+        `/appointments/outside-availability${doctorId === undefined ? '' : `?doctor_id=${doctorId}`}`,
+      ),
     searchPatients: (search: PatientSearch) =>
       request<PatientListItem[]>('POST', '/patients/search', search),
     registerPatient: (patient: RegisterPatientRequest) =>

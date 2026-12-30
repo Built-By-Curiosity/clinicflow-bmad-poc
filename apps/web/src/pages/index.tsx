@@ -2,9 +2,9 @@ import type { LoginResponse, Role } from '@clinicflow/api-types';
 import type { ReactNode } from 'react';
 import type { StaffApi } from '../api/client';
 import { AppointmentsPage } from './AppointmentsPage';
+import { AvailabilityPage } from './AvailabilityPage';
 import { BookingPage } from './BookingPage';
 import { StaffPage } from './StaffPage';
-import { WeeklyHoursPage } from './WeeklyHoursPage';
 
 interface Page {
   hash: string;
@@ -37,10 +37,10 @@ export const PAGES: readonly Page[] = [
     render: (api) => <BookingPage api={api} />,
   },
   {
-    hash: '#/hours',
-    label: 'Weekly hours',
+    hash: '#/availability',
+    label: 'Availability',
     roles: ['ADMIN', 'DOCTOR'],
-    render: (api, me) => <WeeklyHoursPage api={api} me={me} />,
+    render: (api, me) => <AvailabilityPage api={api} me={me} />,
   },
   {
     hash: '#/staff',
