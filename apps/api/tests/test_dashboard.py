@@ -195,7 +195,7 @@ def test_req_07_counts_of_the_appointments_scheduled_for_the_day(
         "appointments": 5,
         "cancellations": 2,
         "late_cancellations": 1,
-        "reminders_queued": 0,
+        "reminders_queued": 5,  # one SMS each: these patients have no email
     }
     assert get(desk, "/counts", admin, day).json() == expected
     assert get(desk, "/counts", admin).json() == expected  # it is the clinic's today by now

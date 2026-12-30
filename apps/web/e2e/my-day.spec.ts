@@ -71,12 +71,13 @@ test('E05-REQ-01..08: each role opens on its own day', async ({ page }) => {
   await expect(page.getByLabel('Day', { exact: true })).toHaveValue(today);
   const counts = page.getByRole('region', { name: 'Daily counts' });
   await expect(counts).toContainText('Cancellations: 0');
-  await expect(counts).toContainText('Reminders queued: 0');
+  await expect(counts).toContainText('Reminders queued: 3');
   await row.getByRole('button', { name: 'Cancel' }).click();
   await page.getByLabel('Reason').fill('caller is away');
   await page.getByRole('button', { name: 'Cancel appointment' }).click();
   await expect(row).toContainText('Cancelled: caller is away');
   await expect(counts).toContainText('Cancellations: 1');
+  await expect(counts).toContainText('Reminders queued: 2'); // an SMS each: Caspian has no email
   await expect(slot).toBeVisible();
   await disableDoctor(page, doctor.email);
 });

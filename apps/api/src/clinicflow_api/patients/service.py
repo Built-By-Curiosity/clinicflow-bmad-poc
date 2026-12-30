@@ -68,3 +68,7 @@ def reasons_for_visit(db: Session, ids: Iterable[int]) -> dict[int, str]:
     """What each patient gave as the reason at registration; none for a patient without intake."""
     query = select(Intake).where(Intake.patient_id.in_(ids))
     return {intake.patient_id: intake.reason_for_visit for intake in db.scalars(query)}
+
+
+def has_email(db: Session, patient_id: int) -> bool:
+    return bool(db.scalar(select(Patient.email).where(Patient.id == patient_id)))

@@ -1,5 +1,3 @@
-import traceback
-from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, Request
@@ -13,33 +11,28 @@ from clinicflow_api.appointments.routes import router as appointments_router
 from clinicflow_api.auth.routes import doctors_router, login_router, staff_router
 from clinicflow_api.availability.routes import router as availability_router
 from clinicflow_api.core.config import get_settings
-from clinicflow_api.core.logging import configure_logging, get_logger
+from clinicflow_api.core.logging import configure_logging, error_meta, get_logger
 from clinicflow_api.dashboard.routes import router as dashboard_router
 from clinicflow_api.patients.routes import router as patients_router
+from clinicflow_api.reminders.scheduler import scheduler_lifespan
 from clinicflow_api.schemas import HealthResponse
 
 log = get_logger(__name__)
 
 
-def _where(exc: Exception) -> str:
-    """File and line of the last step in our own code, or in any code when there is none."""
-    package = Path(__file__).parent
-    # The first frame is the error middleware itself.
-    frames = traceback.extract_tb(exc.__traceback__)[1:]
-    for frame in reversed(frames):
-        path = Path(frame.filename)
-        if path.is_relative_to(package):
-            return f"{path.relative_to(package).as_posix()}:{frame.lineno}"
-    return f"{Path(frames[-1].filename).name}:{frames[-1].lineno}" if frames else "unknown"
-
-
-def create_app() -> FastAPI:
+def create_app(*, with_scheduler: bool = False) -> FastAPI:
+    """Reminders are sent only `with_scheduler`, so that tests and the type export send none."""
     settings = get_settings()
     # The docs pages have no role check, so they exist in local development only (AD-7).
     docs_urls: dict[str, Any] = (
         {} if settings.env == "development" else {"openapi_url": None, "docs_url": None}
     )
-    app = FastAPI(title="ClinicFlow API", version="0.0.0", **docs_urls)
+    app = FastAPI(
+        title="ClinicFlow API",
+        version="0.0.0",
+        lifespan=scheduler_lifespan if with_scheduler else None,
+        **docs_urls,
+    )
 
     @app.middleware("http")
     async def unhandled_errors(request: Request, call_next: RequestResponseEndpoint) -> Response:
@@ -48,7 +41,8 @@ def create_app() -> FastAPI:
         try:
             return await call_next(request)
         except Exception as exc:
-            meta = {"error_type": type(exc).__name__, "where": _where(exc)}
+            # The first frame is this middleware itself.
+            meta = error_meta(exc, skip_frames=1)
             log.error("unhandled error", extra={"meta": meta})
             return JSONResponse(status_code=500, content={"detail": "Internal server error"})
 
@@ -88,4 +82,4 @@ def create_app() -> FastAPI:
 def app_factory() -> FastAPI:
     """Uvicorn entry point: `uvicorn clinicflow_api.main:app_factory --factory`."""
     configure_logging()
-    return create_app()
+    return create_app(with_scheduler=True)

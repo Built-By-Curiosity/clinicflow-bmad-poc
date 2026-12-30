@@ -3,7 +3,7 @@ title: "CLIN-9: Each role opens on its own day"
 type: feature
 ticket: '1'
 created: '2026-12-30'
-status: built
+status: done
 baseline_revision: '4f3379e48e5df3a67571dff510321d3b792660bc'
 route: full
 route_source: auto
