@@ -1,6 +1,7 @@
 import type { LoginResponse, Role } from '@clinicflow/api-types';
 import type { ReactNode } from 'react';
 import type { StaffApi } from '../api/client';
+import { AppointmentsPage } from './AppointmentsPage';
 import { BookingPage } from './BookingPage';
 import { StaffPage } from './StaffPage';
 
@@ -22,6 +23,12 @@ export const HOME: Page = {
 /** Each story adds its screens here; the menu and the access check both read this list. */
 export const PAGES: readonly Page[] = [
   HOME,
+  {
+    hash: '#/appointments',
+    label: 'Appointments',
+    roles: ['ADMIN', 'RECEPTIONIST'],
+    render: (api) => <AppointmentsPage api={api} />,
+  },
   {
     hash: '#/book',
     label: 'Book appointment',

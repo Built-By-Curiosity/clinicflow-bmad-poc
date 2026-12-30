@@ -3,7 +3,7 @@ title: "CLIN-4: Receptionist books a patient without clashes"
 type: feature
 ticket: '1'
 created: '2026-12-29'
-status: built
+status: done
 baseline_revision: 'e6f0b691823cce5232889e970a3aa2e303199a81'
 route: full
 route_source: auto

@@ -110,8 +110,10 @@ table (status and sent time per row) after the scripted scenario.
   no two `booked` rows share a doctor with overlapping time ranges, and no two `booked` rows share a
   patient with overlapping time ranges. The API turns a constraint violation into HTTP 409 with a
   plain reason ("doctor busy" / "patient busy"). A pre-check may give a friendlier message, but the
-  constraint is the guard. The service locks the doctor row, then the patient row, before writing:
-  without that, two simultaneous clashing requests can end in a deadlock error (CLIN-4).
+  constraint is the guard. The service locks the doctor row, then the patient row, before writing (a move locks
+  the old and the new doctor, in id order):
+  without that, two simultaneous clashing requests can end in a deadlock error (CLIN-4). A change to an
+  existing appointment locks its row first (CLIN-5).
 - **Why:** an application-only check passes two simultaneous requests; the constraint cannot be raced.
   Available in PostgreSQL 16 (CI) and 18 (dev).
 
@@ -173,7 +175,8 @@ table (status and sent time per row) after the scripted scenario.
 - **Prevents:** an appointment change without an audit entry, or an entry for a change that rolled back
   (INV-6).
 - **Rule:** the appointments service writes `audit_entries` (actor id, action, appointment id, time,
-  changed field names) in the same transaction. Ids only — no patient fields. Code never updates or
+  changed field names) in the same transaction. Ids only — no patient fields. The cancellation reason
+  is free text, so it stays on the appointment. Code never updates or
   deletes audit rows.
 
 ### AD-9 — Patient fields never reach logs [ADOPTED]
@@ -232,7 +235,7 @@ table (status and sent time per row) after the scripted scenario.
 | Ids | integer primary keys (`id`), foreign keys `<noun>_id` |
 | Table names | plural snake_case (`appointments`, `audit_entries`) |
 | Times on the wire | ISO 8601 with offset; the API returns UTC, the web shows clinic time |
-| Errors | FastAPI default `{"detail": ...}`; 401 no/expired token, 403 wrong role, 404, 409 with a plain reason when the current state refuses it ("doctor busy", "outside hours", "in the past"), 422 validation (type, field and message only, never the rejected input) |
+| Errors | FastAPI default `{"detail": ...}`; 401 no/expired token, 403 wrong role, 404, 409 with a plain reason when the current state refuses it ("doctor busy", "patient busy", "outside hours", "in the past", "already started", "already cancelled", "no change"), 422 validation (type, field and message only, never the rejected input) |
 | Roles | `ADMIN`, `DOCTOR`, `RECEPTIONIST` exactly |
 | Migrations | one Alembic revision per story that changes schema; never edit a merged revision |
 | Config | environment variables via `Settings`; new keys added to `.env.example` |
@@ -305,7 +308,10 @@ A doctor is a staff user with role DOCTOR: `doctor_id` points to `staff_users`, 
 | HTTP API (all routes) | baseline | all | `packages/api-types/openapi.json` (generated) |
 | Role dependency `require_roles` | built (CLIN-2) | E01 | `apps/api/src/clinicflow_api/auth/dependencies.py` |
 | `availability.is_bookable(db, doctor_id, starts_at, ends_at)` | clinic hours only (CLIN-4) | E03 (stub in E04) | `apps/api/src/clinicflow_api/availability/service.py` |
-| Reminder planning call `plan_for_appointment(db, appointment_id)` | no-op (CLIN-4) | E06 (stub in E04) | `apps/api/src/clinicflow_api/reminders/service.py` |
+| Reminder calls `plan_for_appointment(db, appointment_id)` and `cancel_for_appointment(db, appointment_id)` | no-ops (CLIN-4, CLIN-5) | E06 (stub in E04) | `apps/api/src/clinicflow_api/reminders/service.py` |
+
+`GET /appointments?date=` (CLIN-5, module `appointments`) lists one clinic-local date for all doctors, for
+RECEPTIONIST and ADMIN; E05 can build its daily views on `appointments.service.list_day()`.
 
 ## Capability map
 

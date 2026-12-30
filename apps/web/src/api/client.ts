@@ -1,4 +1,5 @@
 import type {
+  AppointmentListItem,
   AppointmentResponse,
   BookAppointmentRequest,
   CreateStaffRequest,
@@ -7,6 +8,7 @@ import type {
   LoginRequest,
   LoginResponse,
   PatientListItem,
+  RescheduleRequest,
   StaffListItem,
 } from '@clinicflow/api-types';
 
@@ -75,6 +77,12 @@ export function createStaffApi(token: string, onSessionEnded: () => void) {
     listPatients: () => request<PatientListItem[]>('GET', '/patients'),
     bookAppointment: (booking: BookAppointmentRequest) =>
       request<AppointmentResponse>('POST', '/appointments', booking),
+    listAppointments: (date: string) =>
+      request<AppointmentListItem[]>('GET', `/appointments?date=${encodeURIComponent(date)}`),
+    rescheduleAppointment: (id: number, slot: RescheduleRequest) =>
+      request<AppointmentResponse>('POST', `/appointments/${id}/reschedule`, slot),
+    cancelAppointment: (id: number, reason: string) =>
+      request<AppointmentResponse>('POST', `/appointments/${id}/cancel`, { reason }),
     disableStaff: (id: number) => request<StaffListItem>('POST', `/staff/${id}/disable`),
   };
 }

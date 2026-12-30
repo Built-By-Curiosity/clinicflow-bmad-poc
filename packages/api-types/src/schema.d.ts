@@ -114,10 +114,45 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** List Appointments */
+        get: operations["list_appointments_appointments_get"];
         put?: never;
         /** Book Appointment */
         post: operations["book_appointment_appointments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/appointments/{appointment_id}/reschedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reschedule Appointment */
+        post: operations["reschedule_appointment_appointments__appointment_id__reschedule_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/appointments/{appointment_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Appointment */
+        post: operations["cancel_appointment_appointments__appointment_id__cancel_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -128,6 +163,31 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AppointmentListItem */
+        AppointmentListItem: {
+            /** Id */
+            id: number;
+            /** Patient Id */
+            patient_id: number;
+            /** Doctor Id */
+            doctor_id: number;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /** Length Minutes */
+            length_minutes: number;
+            status: components["schemas"]["AppointmentStatus"];
+            /** Cancel Reason */
+            cancel_reason: string | null;
+            /** Cancelled Late */
+            cancelled_late: boolean;
+            /** Patient Name */
+            patient_name: string;
+            /** Doctor Name */
+            doctor_name: string;
+        };
         /** AppointmentResponse */
         AppointmentResponse: {
             /** Id */
@@ -144,6 +204,10 @@ export interface components {
             /** Length Minutes */
             length_minutes: number;
             status: components["schemas"]["AppointmentStatus"];
+            /** Cancel Reason */
+            cancel_reason: string | null;
+            /** Cancelled Late */
+            cancelled_late: boolean;
         };
         /**
          * AppointmentStatus
@@ -152,8 +216,6 @@ export interface components {
         AppointmentStatus: "booked" | "cancelled";
         /** BookAppointmentRequest */
         BookAppointmentRequest: {
-            /** Patient Id */
-            patient_id: number;
             /** Doctor Id */
             doctor_id: number;
             /**
@@ -166,6 +228,13 @@ export interface components {
              * @enum {integer}
              */
             length_minutes: 15 | 30;
+            /** Patient Id */
+            patient_id: number;
+        };
+        /** CancelRequest */
+        CancelRequest: {
+            /** Reason */
+            reason: string;
         };
         /** CreateStaffRequest */
         CreateStaffRequest: {
@@ -239,6 +308,21 @@ export interface components {
              * Format: date
              */
             date_of_birth: string;
+        };
+        /** RescheduleRequest */
+        RescheduleRequest: {
+            /** Doctor Id */
+            doctor_id: number;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Length Minutes
+             * @enum {integer}
+             */
+            length_minutes: 15 | 30;
         };
         /**
          * Role
@@ -459,6 +543,38 @@ export interface operations {
             };
         };
     };
+    list_appointments_appointments_get: {
+        parameters: {
+            query: {
+                /** @description A date in clinic time */
+                date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppointmentListItem"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     book_appointment_appointments_post: {
         parameters: {
             query?: never;
@@ -474,6 +590,76 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppointmentResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reschedule_appointment_appointments__appointment_id__reschedule_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RescheduleRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppointmentResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_appointment_appointments__appointment_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

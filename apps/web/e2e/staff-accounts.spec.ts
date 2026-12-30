@@ -36,7 +36,7 @@ test('E01-REQ-09, 10, 11: the admin creates a receptionist, then disables them',
 
   await page.getByRole('button', { name: 'Log out' }).click();
   await logIn(page, email, password);
-  await expect(menu(page)).toHaveText(['Home', 'Book appointment']);
+  await expect(menu(page)).toHaveText(['Home', 'Appointments', 'Book appointment']);
   await page.getByRole('button', { name: 'Log out' }).click();
 
   await logIn(page, ADMIN);
