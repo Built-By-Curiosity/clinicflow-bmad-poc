@@ -34,7 +34,7 @@ os.environ.setdefault("JWT_SECRET", "test-only-secret-not-real-" * 3)
 from clinicflow_api.appointments.models import Appointment, AuditEntry  # noqa: E402
 from clinicflow_api.auth.models import Role, StaffUser  # noqa: E402  (env must be set first)
 from clinicflow_api.auth.service import hash_password, issue_token  # noqa: E402
-from clinicflow_api.availability.models import WeeklyHours  # noqa: E402
+from clinicflow_api.availability.models import TimeOff, WeeklyHours  # noqa: E402
 from clinicflow_api.core.clock import get_clock  # noqa: E402
 from clinicflow_api.db import get_db, get_engine  # noqa: E402
 from clinicflow_api.main import create_app  # noqa: E402
@@ -229,6 +229,20 @@ def make_patient(db_session: Session) -> Callable[[int], Patient]:
     return make
 
 
+type AsStaff = Callable[[int, Role], dict[str, str]]
+
+
+@pytest.fixture
+def as_staff(clock: FakeClock) -> AsStaff:
+    """The Authorization header of a staff user."""
+
+    def header(staff_id: int, role: Role) -> dict[str, str]:
+        token = issue_token(StaffUser(id=staff_id, role=role), clock())
+        return {"Authorization": f"Bearer {token}"}
+
+    return header
+
+
 CHICAGO = ZoneInfo("America/Chicago")
 
 
@@ -346,6 +360,7 @@ def committed_desk(db_connection: Connection, clock: FakeClock) -> Iterator[Desk
             db.execute(delete(AuditEntry).where(AuditEntry.actor_id == staff[2].id))
             doctor_ids = [staff[0].id, staff[1].id]
             db.execute(delete(Appointment).where(Appointment.doctor_id.in_(doctor_ids)))
+            db.execute(delete(TimeOff).where(TimeOff.doctor_id.in_(doctor_ids)))
             db.execute(delete(WeeklyHours).where(WeeklyHours.doctor_id.in_(doctor_ids)))
             db.execute(delete(Patient).where(Patient.id.in_([p.id for p in patients])))
             db.execute(delete(StaffUser).where(StaffUser.id.in_([s.id for s in staff])))

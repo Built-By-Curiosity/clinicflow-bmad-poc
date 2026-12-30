@@ -134,7 +134,7 @@ table (status and sent time per row) after the scripted scenario.
   fall outside new hours.
 - **Built (CLIN-7):** `availability.is_bookable()` reads the doctor's weekly hours; a visit must fit inside one
   range. A doctor without hours cannot be booked (owner, 2026-12-30). Saving hours locks the doctor's row,
-  as booking does. CLIN-8 adds time off; the signature stays.
+  as booking does. Time off (CLIN-8) is checked in the same call; the signature stays.
 - **Why:** an exclusion constraint cannot express "inside weekly hours"; a hours edit racing a booking
   is negligible at this scale.
 
@@ -235,7 +235,7 @@ table (status and sent time per row) after the scripted scenario.
 | Ids | integer primary keys (`id`), foreign keys `<noun>_id` |
 | Table names | plural snake_case (`appointments`, `audit_entries`) |
 | Times on the wire | ISO 8601 with offset; the API returns UTC, the web shows clinic time |
-| Errors | FastAPI default `{"detail": ...}`; 401 no/expired token, 403 wrong role, 404, 409 with a plain reason when the current state refuses it ("doctor busy", "patient busy", "outside hours", "in the past", "already started", "already cancelled", "no change", "possible duplicate"), 422 validation (type, field and message only, never the rejected input) |
+| Errors | FastAPI default `{"detail": ...}`; 401 no/expired token, 403 wrong role, 404, 409 with a plain reason when the current state refuses it ("doctor busy", "patient busy", "outside hours", "outside availability" (time off), "in the past", "already started", "already cancelled", "no change", "possible duplicate"), 422 validation (type, field and message only, never the rejected input) |
 | Roles | `ADMIN`, `DOCTOR`, `RECEPTIONIST` exactly |
 | Migrations | one Alembic revision per story that changes schema; never edit a merged revision |
 | Config | environment variables via `Settings`; new keys added to `.env.example` |
@@ -307,7 +307,7 @@ A doctor is a staff user with role DOCTOR: `doctor_id` points to `staff_users`, 
 | --- | --- | --- | --- |
 | HTTP API (all routes) | baseline | all | `packages/api-types/openapi.json` (generated) |
 | Role dependency `require_roles` | built (CLIN-2) | E01 | `apps/api/src/clinicflow_api/auth/dependencies.py` |
-| `availability.is_bookable(db, doctor_id, starts_at, ends_at)` | weekly hours (CLIN-7); time off follows in CLIN-8 | E03 | `apps/api/src/clinicflow_api/availability/service.py` |
+| `availability.is_bookable(db, doctor_id, starts_at, ends_at)` | built (CLIN-7, CLIN-8) | E03 | `apps/api/src/clinicflow_api/availability/service.py` |
 | Reminder calls `plan_for_appointment(db, appointment_id)` and `cancel_for_appointment(db, appointment_id)` | no-ops (CLIN-4, CLIN-5) | E06 (stub in E04) | `apps/api/src/clinicflow_api/reminders/service.py` |
 
 `GET /appointments?date=` (CLIN-5, module `appointments`) lists one clinic-local date for all doctors, for
@@ -316,6 +316,13 @@ RECEPTIONIST and ADMIN; E05 can build its daily views on `appointments.service.l
 Weekly hours (CLIN-7, module `availability`): `GET` and `PUT /doctors/{doctor_id}/weekly-hours`, for the doctor
 themselves and any ADMIN. A `PUT` replaces the whole week. Weekdays count from Monday = 0, times are clinic
 wall-clock times, and ranges of one day must not overlap or touch.
+
+Time off (CLIN-8, module `availability`): `GET` and `POST /doctors/{doctor_id}/time-off` and
+`DELETE /doctors/{doctor_id}/time-off/{time_off_id}`, with the same roles as weekly hours. No reason is stored.
+
+`GET /appointments/outside-availability` (CLIN-8, module `appointments`) lists booked appointments that have not
+started and no longer fit their doctor's hours or time off, worked out on each request. RECEPTIONIST and ADMIN read
+all doctors' or one doctor's (`?doctor_id=`); a DOCTOR only their own.
 
 Patients (CLIN-6, module `patients`), for RECEPTIONIST and ADMIN:
 
@@ -342,7 +349,6 @@ Patients (CLIN-6, module `patients`), for RECEPTIONIST and ADMIN:
 | Deferred | Owner | Revisit when |
 | --- | --- | --- |
 | Table columns and endpoint payloads | each epic's design (arch-epic) | epic inception |
-| How E03 shows appointments left outside new hours | E03 | E03 inception |
 | Dashboard query shape and counts | E05 | E05 inception |
 | Real email/SMS provider and consent (OQ-3 gate) | future pilot | before any real provider |
 

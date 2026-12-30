@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from datetime import date, datetime, timedelta
 
 from psycopg.errors import ExclusionViolation
@@ -112,6 +113,32 @@ def list_day(db: Session, day: date) -> list[tuple[Appointment, str, str]]:
         .where(Appointment.starts_at >= start, Appointment.starts_at < end)
         .order_by(Appointment.starts_at, Appointment.id)
     ).all()
+    return _with_names(db, appointments)
+
+
+def outside_availability(
+    db: Session, now: datetime, doctor_id: int | None = None
+) -> list[tuple[Appointment, str, str]]:
+    """Booked appointments that no longer fit their doctor's hours or time off (AD-4).
+
+    Those that have started are left out, because they cannot be changed any more.
+    """
+    query = select(Appointment).where(
+        Appointment.status == AppointmentStatus.BOOKED, Appointment.starts_at > now
+    )
+    if doctor_id is not None:
+        query = query.where(Appointment.doctor_id == doctor_id)
+    upcoming = db.scalars(query.order_by(Appointment.starts_at, Appointment.id)).all()
+    doctors = availability.availability_of(db, {a.doctor_id for a in upcoming})
+    return _with_names(
+        db, [a for a in upcoming if not doctors[a.doctor_id].allows(a.starts_at, a.ends_at)]
+    )
+
+
+def _with_names(
+    db: Session, appointments: Sequence[Appointment]
+) -> list[tuple[Appointment, str, str]]:
+    """Each appointment with the patient's and the doctor's name."""
     patients = patient_names(db, {a.patient_id for a in appointments})
     doctors = staff_names(db, {a.doctor_id for a in appointments})
     return [(a, patients[a.patient_id], doctors[a.doctor_id]) for a in appointments]
@@ -156,7 +183,8 @@ def _lock_and_check_slot(
     if starts_at < now:
         raise RefusedError("in the past")
     if not availability.is_bookable(db, doctor_id, starts_at, ends_at):
-        raise RefusedError("outside hours")
+        is_off = availability.availability_of(db, {doctor_id})[doctor_id].is_off(starts_at, ends_at)
+        raise RefusedError("outside availability" if is_off else "outside hours")
 
 
 def _audit(

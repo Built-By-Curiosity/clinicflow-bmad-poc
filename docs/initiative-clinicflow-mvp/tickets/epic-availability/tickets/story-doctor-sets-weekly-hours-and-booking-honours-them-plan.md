@@ -3,7 +3,7 @@ title: "CLIN-7: Doctor sets weekly hours and booking honours them"
 type: feature
 ticket: '1'
 created: '2026-12-30'
-status: built
+status: done
 baseline_revision: '9079f63ce375ad62435e2cbece4e3aed00c68e74'
 route: full
 route_source: auto

@@ -1,8 +1,8 @@
-from datetime import time
+from datetime import UTC, datetime, time
 from itertools import pairwise
 from typing import Annotated, Self
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
+from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
 
 def _whole_minute_on_the_clinic_clock(value: time) -> time:
@@ -41,3 +41,34 @@ class WeeklySchedule(BaseModel):
             if one.weekday == following.weekday and following.start_time <= one.end_time:
                 raise ValueError("Ranges on the same day must not overlap or touch")
         return self
+
+
+def _whole_minute(value: datetime) -> datetime:
+    if value.second or value.microsecond:
+        raise ValueError("Time must be a whole minute")
+    try:
+        return value.astimezone(UTC)
+    except OverflowError:
+        raise ValueError("Time is out of range") from None
+
+
+Minute = Annotated[AwareDatetime, AfterValidator(_whole_minute)]
+
+
+class TimeOffRequest(BaseModel):
+    starts_at: Minute
+    ends_at: Minute
+
+    @model_validator(mode="after")
+    def _ends_after_it_starts(self) -> Self:
+        if self.ends_at <= self.starts_at:
+            raise ValueError("End must be after start")
+        return self
+
+
+class TimeOffItem(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    starts_at: datetime
+    ends_at: datetime

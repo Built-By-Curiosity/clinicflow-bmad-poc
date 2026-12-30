@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test';
 import { ADMIN, DOCTOR, RECEPTIONIST, logIn, menu } from './staff';
 
 for (const [role, email, items] of [
-  ['ADMIN', ADMIN, ['Home', 'Appointments', 'Book appointment', 'Weekly hours', 'Staff accounts']],
-  ['DOCTOR', DOCTOR, ['Home', 'Weekly hours']],
+  ['ADMIN', ADMIN, ['Home', 'Appointments', 'Book appointment', 'Availability', 'Staff accounts']],
+  ['DOCTOR', DOCTOR, ['Home', 'Availability']],
   ['RECEPTIONIST', RECEPTIONIST, ['Home', 'Appointments', 'Book appointment']],
 ] as const) {
   test(`E01-REQ-05: ${role} sees only their menu items`, async ({ page }) => {

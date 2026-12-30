@@ -7,33 +7,17 @@ from threading import Barrier
 from typing import Any
 
 import pytest
-from conftest import MONDAY, Desk, FakeClock, clinic
+from conftest import MONDAY, AsStaff, Desk, clinic
 from sqlalchemy.orm import Session
 
 from clinicflow_api.appointments.models import Appointment
 from clinicflow_api.auth.models import Role, StaffUser
-from clinicflow_api.auth.service import issue_token
 from clinicflow_api.seed import OPENING_HOURS
 
 pytestmark = pytest.mark.db
 
 type Range = tuple[int, str, str]
 SPLIT_MONDAY: list[Range] = [(0, "08:00", "12:00"), (0, "13:00", "17:00")]
-
-
-@pytest.fixture
-def as_staff(clock: FakeClock) -> Callable[[int, Role], dict[str, str]]:
-    """The Authorization header of a staff user."""
-
-    def header(staff_id: int, role: Role) -> dict[str, str]:
-        return {
-            "Authorization": f"Bearer {issue_token(StaffUser(id=staff_id, role=role), clock())}"
-        }
-
-    return header
-
-
-type AsStaff = Callable[[int, Role], dict[str, str]]
 
 
 def save(desk: Desk, header: dict[str, str], doctor_id: int, *ranges: Any) -> Any:
@@ -187,6 +171,8 @@ def test_req_06_start_after_hours_while_the_clocks_go_back(desk: Desk, as_staff:
     # 01:45 to 02:00 summer time, which is 01:00 winter time.
     assert outcome(desk.book(starts_at=clinic("2026-11-01", "01:45"))) == REFUSED
     assert outcome(desk.book(starts_at=clinic("2026-11-01", "00:45"))) == BOOKED
+    save(desk, as_staff(desk.rahman, Role.DOCTOR), desk.rahman, (6, "01:00", "01:45"))
+    assert outcome(desk.book(starts_at=clinic("2026-11-01", "01:45"))) == REFUSED
 
 
 def test_req_01_two_saves_at_once_never_mix(committed_desk: Desk, as_staff: AsStaff) -> None:

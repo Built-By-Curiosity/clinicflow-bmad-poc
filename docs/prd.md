@@ -241,7 +241,8 @@ sets hours and a booking outside them is refused. Moves OKR-1. Needs E01; E04 th
 Saved for this epic: doctor edits own (D-3); ADMIN covers absences (D-4).
 
 Added by the owner during the build: a doctor without weekly hours cannot be booked (2026-12-30,
-CLIN-7).
+CLIN-7); time off can be removed, and appointments left outside a doctor's availability are listed both
+where hours are changed and on the Appointments page (2026-12-30, CLIN-8).
 
 ### E05: Daily views
 
