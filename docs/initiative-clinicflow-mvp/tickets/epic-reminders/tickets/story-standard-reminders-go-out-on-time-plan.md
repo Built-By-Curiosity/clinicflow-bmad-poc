@@ -3,7 +3,7 @@ title: "CLIN-10: Standard reminders go out on time"
 type: feature
 ticket: '1'
 created: '2026-12-30'
-status: built
+status: done
 baseline_revision: '3cc0ada8b8100217693f8555abe74d51a80fdfcb'
 route: full
 route_source: auto

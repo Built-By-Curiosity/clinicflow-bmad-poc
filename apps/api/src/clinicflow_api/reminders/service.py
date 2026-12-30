@@ -16,32 +16,29 @@ from clinicflow_api.reminders.sender import Sender
 log = get_logger(__name__)
 
 STANDARD_NOTICE = timedelta(hours=24)
+SHORT_NOTICE = timedelta(hours=2)  # for appointments made less than STANDARD_NOTICE ahead
 
 
 def plan_for_appointment(db: Session, appointment_id: int) -> None:
     """Called when an appointment is booked or moved, in the same transaction.
 
-    Replaces what is still queued. Appointments less than 24 hours ahead get none until CLIN-11.
+    Replaces what has not been sent. A change of doctor or length alone changes no reminder.
     """
-    appointment = db.get_one(Appointment, appointment_id)
-    due_at = appointment.starts_at - STANDARD_NOTICE
-    queued = select(Reminder.id).where(
-        Reminder.appointment_id == appointment_id,
-        Reminder.status == ReminderStatus.QUEUED,
-        Reminder.due_at == due_at,
-    )
-    if db.scalars(queued.limit(1)).first() is not None:
-        return  # only the doctor or the length changed; a due reminder must not get lost
-    cancel_for_appointment(db, appointment_id)
     # The change that is being made now is always audited before this call.
-    changed_at = db.scalars(
-        select(AuditEntry.at)
+    change = db.scalars(
+        select(AuditEntry)
         .where(AuditEntry.appointment_id == appointment_id)
         .order_by(AuditEntry.id.desc())
         .limit(1)
     ).one()
-    if due_at < changed_at:
+    if "starts_at" not in change.changed_fields:
         return
+    cancel_for_appointment(db, appointment_id)
+    appointment = db.get_one(Appointment, appointment_id)
+    ahead = appointment.starts_at - change.at
+    if ahead < SHORT_NOTICE:
+        return
+    due_at = appointment.starts_at - (STANDARD_NOTICE if ahead >= STANDARD_NOTICE else SHORT_NOTICE)
     channels = [Channel.SMS]
     if has_email(db, appointment.patient_id):
         channels.append(Channel.EMAIL)
@@ -63,7 +60,10 @@ def cancel_for_appointment(db: Session, appointment_id: int) -> None:
     """
     db.execute(
         update(Reminder)
-        .where(Reminder.appointment_id == appointment_id, Reminder.status == ReminderStatus.QUEUED)
+        .where(
+            Reminder.appointment_id == appointment_id,
+            Reminder.status.in_((ReminderStatus.QUEUED, ReminderStatus.SENDING)),
+        )
         .values(status=ReminderStatus.CANCELLED)
     )
 
@@ -79,9 +79,9 @@ def queued_count(db: Session, appointment_ids: set[int]) -> int:
 def send_due(
     db: Session, sender: Sender, clock: Clock, stopping: Callable[[], bool] = lambda: False
 ) -> None:
-    """Send every reminder that is due, each in its own transaction.
+    """Send every reminder that is due, each at most once (E06-REQ-11).
 
-    One that fails stays queued for the next run and does not hold up the others.
+    One that the sender refuses is queued again for the next run and does not hold up the others.
     Once `stopping` is true, the rest waits for the next run.
     """
     due = db.scalars(
@@ -94,29 +94,57 @@ def send_due(
         if stopping():
             return
         try:
-            _send(db, reminder_id, sender, clock)
-            db.commit()
+            if _claim(db, reminder_id, clock):
+                _send(db, reminder_id, sender, clock)
         except Exception as exc:
             db.rollback()
             meta = {"reminder_id": reminder_id, **error_meta(exc)}
-            log.error("reminder not sent", extra={"meta": meta})
+            log.error("reminder failed or not recorded", extra={"meta": meta})
+
+
+def _claim(db: Session, reminder_id: int, clock: Clock) -> bool:
+    """Save that this run sends the reminder, before it does.
+
+    After a crash or a database error nobody can tell whether the message went out, so a claimed
+    one is never retried.
+    """
+    # Checked again, because it may have been sent, moved or cancelled since the list was read.
+    reminder = _lock(db, reminder_id, ReminderStatus.QUEUED, skip_locked=True)
+    if reminder is None:
+        db.commit()
+        return False
+    appointment = db.get_one(Appointment, reminder.appointment_id, populate_existing=True)
+    # Cancelled when the API was off until it was too late to be of use.
+    in_time = appointment.starts_at > clock()
+    reminder.status = ReminderStatus.SENDING if in_time else ReminderStatus.CANCELLED
+    db.commit()
+    return in_time
 
 
 def _send(db: Session, reminder_id: int, sender: Sender, clock: Clock) -> None:
-    reminder = db.scalar(
-        select(Reminder)
-        # Checked again, because it may have been sent, moved or cancelled since the list was read.
-        .where(Reminder.id == reminder_id, Reminder.status == ReminderStatus.QUEUED)
-        .with_for_update(skip_locked=True)
-        .execution_options(populate_existing=True)
-    )
-    if reminder is None:
+    """Send a claimed reminder. The lock makes a cancellation win now or wait until it is sent."""
+    reminder = _lock(db, reminder_id, ReminderStatus.SENDING)
+    if reminder is None:  # cancelled or moved since the claim
+        db.commit()
         return
-    appointment = db.get_one(Appointment, reminder.appointment_id, populate_existing=True)
     now = clock()
-    if appointment.starts_at <= now:  # the API was off until it was too late to be of use
-        reminder.status = ReminderStatus.CANCELLED
-        return
-    sender.send(reminder.appointment_id, reminder.channel, now)
+    try:
+        sender.send(reminder.appointment_id, reminder.channel, now)
+    except Exception:
+        reminder.status = ReminderStatus.QUEUED
+        db.commit()
+        raise
     reminder.status = ReminderStatus.SENT
     reminder.sent_at = now
+    db.commit()
+
+
+def _lock(
+    db: Session, reminder_id: int, status: ReminderStatus, *, skip_locked: bool = False
+) -> Reminder | None:
+    return db.scalar(
+        select(Reminder)
+        .where(Reminder.id == reminder_id, Reminder.status == status)
+        .with_for_update(skip_locked=skip_locked)
+        .execution_options(populate_existing=True)
+    )

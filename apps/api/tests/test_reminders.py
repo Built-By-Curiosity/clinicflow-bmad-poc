@@ -1,21 +1,23 @@
-"""CLIN-10: reminders are planned with the appointment and sent by the scheduler when due."""
+"""CLIN-10, 11: reminders are planned with the appointment and sent once by the scheduler."""
 
 import asyncio
 import threading
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from typing import Any
 
 import pytest
-from conftest import MONDAY, NINE, Desk, FakeClock, clinic, rows
+from conftest import MONDAY, NINE, AsStaff, Desk, FakeClock, clinic, rows
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import select, text
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
 from clinicflow_api import main
 from clinicflow_api.appointments.models import Appointment
+from clinicflow_api.auth.models import Role
 from clinicflow_api.availability.models import WeeklyHours
 from clinicflow_api.db import get_engine
 from clinicflow_api.patients.models import Patient
@@ -65,15 +67,43 @@ def test_req_01_a_booking_a_day_or_more_ahead_queues_both(
     assert reminders(db_session, "queued") == [(channel, DUE) for channel in BOTH]
 
 
+HOUR = timedelta(hours=1)
+SECOND = timedelta(seconds=1)
+
+
 @db_test
-@pytest.mark.parametrize(("early", "queued"), [(0, 2), (1, 0)])
-def test_req_01_exactly_24_hours_is_enough(
-    with_email: Desk, db_session: Session, clock: FakeClock, early: int, queued: int
+@pytest.mark.parametrize(
+    ("ahead", "notice"),
+    [
+        (24 * HOUR, 24 * HOUR),
+        (24 * HOUR - SECOND, 2 * HOUR),
+        (10 * HOUR, 2 * HOUR),
+        (2 * HOUR, 2 * HOUR),
+        (2 * HOUR - SECOND, None),
+        (1.5 * HOUR, None),
+    ],
+)
+def test_req_06_and_07_the_notice_depends_on_how_far_ahead_it_is_booked(
+    with_email: Desk,
+    db_session: Session,
+    clock: FakeClock,
+    as_staff: AsStaff,
+    ahead: timedelta,
+    notice: timedelta | None,
 ) -> None:
     start = clinic("2026-01-06", "09:00")
-    clock.now = start - timedelta(hours=24) + timedelta(seconds=early)
+    clock.now = start - ahead
+    with_email.header = as_staff(with_email.actor_id, Role.RECEPTIONIST)  # the old one expired
     assert with_email.book(starts_at=start).status_code == 201
-    assert len(reminders(db_session, "queued")) == queued
+    expected = [] if notice is None else [(channel, start - notice) for channel in BOTH]
+    assert reminders(db_session, "queued") == expected
+    assert rows(db_session, Reminder) == len(expected)
+
+
+@db_test
+def test_req_08_short_notice_without_email_is_sms_only(desk: Desk, db_session: Session) -> None:
+    desk.book(starts_at=NINE + 4 * HOUR)
+    assert reminders(db_session, "queued") == [("sms", NINE + 2 * HOUR)]
 
 
 @db_test
@@ -146,6 +176,47 @@ def test_req_09_a_reschedule_replaces_queued_reminders(
     assert reminders(db_session, "cancelled") == [(channel, DUE) for channel in BOTH]
     new_due = DUE + timedelta(days=1)
     assert reminders(db_session, "queued") == [(channel, new_due) for channel in BOTH]
+
+
+@db_test
+@pytest.mark.parametrize(("hours_ahead", "queued"), [(5, 2), (2, 2), (1, 0)])
+def test_req_09_a_move_closer_follows_the_short_notice_rule(
+    with_email: Desk, db_session: Session, clock: FakeClock, hours_ahead: int, queued: int
+) -> None:
+    id_ = with_email.book(starts_at=THURSDAY).json()["id"]
+    start = clock() + hours_ahead * HOUR
+    move(with_email, id_, start)
+    assert reminders(db_session, "cancelled") == [(channel, DUE) for channel in BOTH]
+    new = [(channel, start - 2 * HOUR) for channel in BOTH]
+    assert reminders(db_session, "queued") == new[:queued]
+
+
+@db_test
+@pytest.mark.parametrize("status", ["queued", "sent"])
+@pytest.mark.parametrize("change", ["doctor", "length"])
+def test_req_09_the_same_start_brings_no_other_reminder(
+    desk: Desk,
+    db_session: Session,
+    clock: FakeClock,
+    run: Callable[[], None],
+    as_staff: AsStaff,
+    status: str,
+    change: str,
+) -> None:
+    id_ = desk.book(starts_at=THURSDAY).json()["id"]
+    if status == "sent":
+        clock.now = DUE
+        run()
+        clock.advance(4 * HOUR)
+        desk.header = as_staff(desk.actor_id, Role.RECEPTIONIST)  # the old token has expired
+    body = {
+        "doctor_id": desk.becker if change == "doctor" else desk.rahman,
+        "starts_at": THURSDAY,
+        "length_minutes": 30 if change == "length" else 15,
+    }
+    assert desk.post(f"/{id_}/reschedule", body).status_code == 200
+    assert reminders(db_session, status) == [("sms", DUE)]
+    assert rows(db_session, Reminder) == 1
 
 
 @db_test
@@ -316,6 +387,114 @@ def test_req_10_a_cancellation_during_the_run_stops_the_reminder(
         send_due(db, CancelsTheSecond(), clock)
         assert [m["appointment_id"] for m in mock_log(caplog)] == [first]
         assert reminders(db, "cancelled") == [("sms", DUE)]
+
+
+@db_test
+def test_req_10_a_cancellation_between_the_claim_and_the_send_wins(
+    committed_desk: Desk,
+    clock: FakeClock,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    id_ = committed_desk.book(starts_at=THURSDAY).json()["id"]
+    clock.now = DUE
+    claim = reminder_service._claim
+
+    def claim_then_cancel(db: Session, reminder_id: int, clock: FakeClock) -> bool:
+        claimed = claim(db, reminder_id, clock)
+        with Session(get_engine()) as other:
+            assert reminders(other, "sending") == [("sms", DUE)]
+            cancel_for_appointment(other, id_)
+            other.commit()
+        return claimed
+
+    monkeypatch.setattr(reminder_service, "_claim", claim_then_cancel)
+    with Session(get_engine()) as db:
+        send_due(db, MockSender(), clock)
+        assert mock_log(caplog) == []
+        assert reminders(db, "cancelled") == [("sms", DUE)]
+
+
+@db_test
+def test_req_10_a_cancellation_waits_for_a_send_in_progress(
+    committed_desk: Desk, clock: FakeClock
+) -> None:
+    id_ = committed_desk.book(starts_at=THURSDAY).json()["id"]
+    clock.now = DUE
+
+    class CannotCancelNow(MockSender):
+        def send(self, appointment_id: int, channel: Channel, at: datetime) -> None:
+            with Session(get_engine()) as other:
+                other.execute(text("SET LOCAL lock_timeout = '200ms'"))
+                with pytest.raises(OperationalError, match="lock timeout"):
+                    cancel_for_appointment(other, id_)
+            super().send(appointment_id, channel, at)
+
+    with Session(get_engine()) as db:
+        send_due(db, CannotCancelNow(), clock)
+        assert reminders(db, "sent") == [("sms", DUE)]
+        cancel_for_appointment(db, id_)
+        db.commit()
+        assert reminders(db, "sent") == [("sms", DUE)]
+
+
+class CrashError(BaseException):
+    """The process dies here: not an Exception, so nothing in the scheduler can handle it."""
+
+
+@db_test
+@pytest.mark.parametrize("accepted", [True, False])
+def test_req_11_a_reminder_cut_off_by_a_crash_is_not_sent_again(
+    committed_desk: Desk, clock: FakeClock, caplog: pytest.LogCaptureFixture, accepted: bool
+) -> None:
+    class Dies(MockSender):
+        def send(self, appointment_id: int, channel: Channel, at: datetime) -> None:
+            if accepted:
+                super().send(appointment_id, channel, at)
+            raise CrashError
+
+    committed_desk.book(starts_at=THURSDAY)
+    clock.now = DUE
+    with pytest.raises(CrashError), Session(get_engine()) as db:
+        send_due(db, Dies(), clock)
+    clock.advance(timedelta(seconds=30))
+    with Session(get_engine()) as db:
+        send_due(db, MockSender(), clock)
+        assert len(mock_log(caplog)) == accepted
+        assert reminders(db, "sending") == [("sms", DUE)]
+
+
+@db_test
+def test_req_11_two_schedulers_at_once_send_each_reminder_once(
+    committed_desk: Desk, clock: FakeClock, caplog: pytest.LogCaptureFixture
+) -> None:
+    ids = [
+        committed_desk.book(starts_at=THURSDAY - n * timedelta(minutes=15)).json()["id"]
+        for n in range(8)
+    ]
+    clock.now = DUE
+    together = threading.Barrier(2, timeout=5)
+
+    class SecondRunMeanwhile(MockSender):
+        """Both runs have read the same list before either sends its first reminder."""
+
+        def __init__(self) -> None:
+            self.first = True
+
+        def send(self, appointment_id: int, channel: Channel, at: datetime) -> None:
+            if self.first:
+                self.first = False
+                together.wait()
+            super().send(appointment_id, channel, at)
+
+    def scheduler_run() -> None:
+        with Session(get_engine()) as db:
+            send_due(db, SecondRunMeanwhile(), clock)
+
+    with ThreadPoolExecutor(2) as pool:
+        for finished in [pool.submit(scheduler_run) for _ in range(2)]:
+            finished.result()
+    assert sorted(m["appointment_id"] for m in mock_log(caplog)) == ids
 
 
 @db_test
