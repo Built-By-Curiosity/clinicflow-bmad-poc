@@ -30,16 +30,22 @@ export function App() {
   }
 
   return (
-    <main style={{ fontFamily: 'system-ui, sans-serif', padding: '2rem' }}>
-      <h1>ClinicFlow</h1>
+    <>
       {login ? (
         <StaffArea login={login} onSessionEnded={endSession} onLogOut={logOut} />
       ) : (
-        <LoginPage notice={notice} onLoggedIn={setLogin} />
+        <>
+          <header className="topbar">
+            <h1>ClinicFlow</h1>
+          </header>
+          <main className="page page-narrow">
+            <LoginPage notice={notice} onLoggedIn={setLogin} />
+          </main>
+        </>
       )}
-      <p>
+      <footer className="api-status">
         API status: <strong data-testid="api-status">{api}</strong>
-      </p>
-    </main>
+      </footer>
+    </>
   );
 }

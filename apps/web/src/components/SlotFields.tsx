@@ -25,7 +25,7 @@ interface Props {
 /** Doctor, date, start and length: the parts of an appointment that can change. */
 export function SlotFields({ doctors, slot, onChange }: Props) {
   return (
-    <>
+    <div className="fields">
       <p>
         <label>
           Doctor{' '}
@@ -78,6 +78,6 @@ export function SlotFields({ doctors, slot, onChange }: Props) {
           </select>
         </label>
       </p>
-    </>
+    </div>
   );
 }

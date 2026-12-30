@@ -43,56 +43,61 @@ export function CreateStaffForm({ api, onCreated }: Props) {
   }
 
   return (
-    <form onSubmit={submit} aria-label="New account">
+    <form className="panel" onSubmit={submit} aria-label="New account">
       <h3>New account</h3>
       {error && <p role="alert">{error}</p>}
-      <p>
-        <label>
-          Name{' '}
-          <input
-            required
-            maxLength={200}
-            value={values.name}
-            onChange={(e) => change({ name: e.target.value })}
-          />
-        </label>
-      </p>
-      <p>
-        <label>
-          Email{' '}
-          <input
-            type="email"
-            autoComplete="off"
-            required
-            value={values.email}
-            onChange={(e) => change({ email: e.target.value })}
-          />
-        </label>
-      </p>
-      <p>
-        <label>
-          Role{' '}
-          <select value={values.role} onChange={(e) => change({ role: e.target.value as Role })}>
-            {ROLES.map((role) => (
-              <option key={role}>{role}</option>
-            ))}
-          </select>
-        </label>
-      </p>
-      <p>
-        <label>
-          Password (at least 8 characters){' '}
-          <input
-            type="password"
-            autoComplete="new-password"
-            required
-            minLength={8}
-            value={values.password}
-            onChange={(e) => change({ password: e.target.value })}
-          />
-        </label>
-      </p>
-      <button disabled={busy}>Create account</button>
+      <div className="fields">
+        {' '}
+        <p>
+          <label>
+            Name{' '}
+            <input
+              required
+              maxLength={200}
+              value={values.name}
+              onChange={(e) => change({ name: e.target.value })}
+            />
+          </label>
+        </p>
+        <p>
+          <label>
+            Email{' '}
+            <input
+              type="email"
+              autoComplete="off"
+              required
+              value={values.email}
+              onChange={(e) => change({ email: e.target.value })}
+            />
+          </label>
+        </p>
+        <p>
+          <label>
+            Role{' '}
+            <select value={values.role} onChange={(e) => change({ role: e.target.value as Role })}>
+              {ROLES.map((role) => (
+                <option key={role}>{role}</option>
+              ))}
+            </select>
+          </label>
+        </p>
+        <p>
+          <label>
+            Password (at least 8 characters){' '}
+            <input
+              type="password"
+              autoComplete="new-password"
+              required
+              minLength={8}
+              value={values.password}
+              onChange={(e) => change({ password: e.target.value })}
+            />
+          </label>
+        </p>
+      </div>{' '}
+      <button className="primary" disabled={busy}>
+        Create account
+      </button>
     </form>
   );
 }

@@ -38,34 +38,38 @@ export function MyDayPage({ api, myId }: Props) {
       <h2>My day</h2>
       <p>
         {!failed && day && `Today, ${day.date} `}
-        <button onClick={() => setVersion((v) => v + 1)}>Refresh</button>
+        <button className="primary" onClick={() => setVersion((v) => v + 1)}>
+          Refresh
+        </button>
       </p>
       {failed && <p role="alert">Could not load your day. Try again later.</p>}
       {!failed && !day && <p>Loading…</p>}
       {!failed && day?.appointments.length === 0 && <p>No appointments today.</p>}
       {!failed && !!day?.appointments.length && (
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Start</th>
-              <th scope="col">Patient</th>
-              <th scope="col">Visit</th>
-              <th scope="col">Reason given at registration</th>
-            </tr>
-          </thead>
-          <tbody>
-            {day.appointments.map((a) => (
-              <tr key={a.id}>
-                <td>{toClinicTime(a.starts_at).time}</td>
-                <td>{a.patient_name}</td>
-                <td>
-                  {visitType(a.length_minutes)}, {a.length_minutes} min
-                </td>
-                <td>{a.reason_for_visit ?? 'Not recorded'}</td>
+        <div className="panel table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Start</th>
+                <th scope="col">Patient</th>
+                <th scope="col">Visit</th>
+                <th scope="col">Reason given at registration</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {day.appointments.map((a) => (
+                <tr key={a.id}>
+                  <td>{toClinicTime(a.starts_at).time}</td>
+                  <td>{a.patient_name}</td>
+                  <td>
+                    {visitType(a.length_minutes)}, {a.length_minutes} min
+                  </td>
+                  <td>{a.reason_for_visit ?? 'Not recorded'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </>
   );

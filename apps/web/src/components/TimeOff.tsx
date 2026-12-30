@@ -75,13 +75,13 @@ export function TimeOff({ api, doctorId, busy, setBusy, onChanged }: Props) {
   }
 
   return (
-    <section aria-label="Time off">
+    <section className="panel" aria-label="Time off">
       <h3>Time off</h3>
       {failed && <p role="alert">Could not load the time off. Try again later.</p>}
       {!failed && !blocks && <p>Loading…</p>}
       {blocks?.length === 0 && <p>No time off planned.</p>}
       {!!blocks?.length && (
-        <ul>
+        <ul className="time-off">
           {blocks.map((block) => {
             const period = `${formatClinicTime(block.starts_at)} to ${formatClinicTime(block.ends_at)}`;
             return (
@@ -102,7 +102,7 @@ export function TimeOff({ api, doctorId, busy, setBusy, onChanged }: Props) {
         </ul>
       )}
       <form onSubmit={add} aria-label="Add time off">
-        <fieldset disabled={busy}>
+        <fieldset className="row" disabled={busy}>
           <label>
             From{' '}
             <input
@@ -121,7 +121,7 @@ export function TimeOff({ api, doctorId, busy, setBusy, onChanged }: Props) {
               onChange={(e) => setEnd(e.target.value)}
             />
           </label>{' '}
-          <button>Add time off</button>
+          <button className="primary">Add time off</button>
         </fieldset>
       </form>
       {done && <p role="status">{done}</p>}

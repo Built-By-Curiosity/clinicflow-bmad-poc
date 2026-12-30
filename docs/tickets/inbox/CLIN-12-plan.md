@@ -3,14 +3,14 @@ title: "CLIN-12: Give the staff screens a clear, consistent look"
 type: change
 ticket: 'CLIN-12'
 created: '2026-12-30'
-status: in-progress
+status: built
 baseline_revision: '6edc462'
 route: full
 route_source: auto
 risk: low
 review: quick
 review_source: pinned
-lenses_ran: []
+lenses_ran: [quick]
 review_loop_iteration: 0
 context: [docs/architecture.md, docs/prd.md]
 ---
@@ -49,17 +49,34 @@ phone layout; code copied from the plain version.
 
 The acceptance criteria are those of [CLIN-12](CLIN-12.md).
 
-- [ ] `docs/` -- PRD, architecture and initiative note, before the code
-- [ ] `apps/web/src/styles.css` and the pages
-- [ ] `apps/web/e2e/` -- a new test for the marked menu item and sideways scroll; the existing tests stay as they are
-- [ ] Screenshots of every screen at both widths, for the gate
+- [x] `docs/` -- PRD, architecture and initiative note, before the code
+- [x] `apps/web/src/styles.css` and the pages
+- [x] `apps/web/e2e/` -- a new test for the marked menu item and sideways scroll; the existing tests stay as they are
+- [x] Screenshots of every screen at both widths, for the gate
 
 ## Implementation Notes
 
 - The code is written in the main session and reviewed by one independent subagent.
 - CLIN-12 has no epic, so this plan sits next to its ticket.
 
+## Plan Change Log
+
+- 2026-12-30 — The owner asked for a consistent look across both versions. The BMAD palette, page width, menu and button
+  styles now match the plain version: brighter blue, and red for cancelling and disabling. Only values were matched; the
+  stylesheet and markup are written for this version, and the plain version is not changed.
+
 ## Review Triage Log
+
+Pass 1 (quick): 0 high, 2 medium, 4 low. All fixed.
+
+| # | Finding | Verdict | Route | Evidence / action |
+|---|---------|---------|-------|-------------------|
+| 1 | The sideways-scroll test missed filled tables, the register and booking forms, and long names | medium | patch | Test added with a 200-character name and a 500-character reason; both forms are checked too |
+| 2 | The warning style was not tested | medium | patch | The duplicate-patient warning is now part of the message test |
+| 3 | The underline of the current menu item was not tested | low | patch | Its colour is asserted |
+| 4 | "Weekly hours saved." touched the buttons | low | patch | Space added |
+| 5 | Long text squeezed the other table columns | low | patch | Lengths stay on one line; names have a minimum width |
+| 6 | The API status was outside every page landmark | low | patch | It is in a `footer` |
 
 ## Verification
 

@@ -32,34 +32,39 @@ export function LoginPage({ notice, onLoggedIn }: Props) {
   }
 
   return (
-    <form onSubmit={submit}>
+    <form className="panel" onSubmit={submit}>
       <h2>Log in</h2>
       {message && <p role="alert">{message}</p>}
-      <p>
-        <label>
-          Email{' '}
-          <input
-            type="email"
-            autoComplete="username"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-        </label>
-      </p>
-      <p>
-        <label>
-          Password{' '}
-          <input
-            type="password"
-            autoComplete="current-password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </label>
-      </p>
-      <button disabled={busy}>Log in</button>
+      <div className="fields">
+        {' '}
+        <p>
+          <label>
+            Email{' '}
+            <input
+              type="email"
+              autoComplete="username"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </label>
+        </p>
+        <p>
+          <label>
+            Password{' '}
+            <input
+              type="password"
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </label>
+        </p>
+      </div>{' '}
+      <button className="primary" disabled={busy}>
+        Log in
+      </button>
     </form>
   );
 }

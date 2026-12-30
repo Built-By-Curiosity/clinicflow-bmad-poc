@@ -72,3 +72,7 @@ look so plain?" in `docs/demo.md` has to be updated afterwards.
 
 - 2026-12-30 — Drafted by the agent at the owner's request. Waiting for approval; no plan or code yet.
 - 2026-12-30 — Ticket, assumptions and build plan approved by human (APPROVED). In Progress on `feature/CLIN-12-styling`.
+- 2026-12-30 — Owner, during the build: both versions should look consistent. The BMAD look now follows the plain
+  version's colours, menu and buttons (rework cycle 1).
+- 2026-12-30 — Built. Independent review: 6 findings, all fixed. 307 pytest + 23 Playwright passing (the 20 existing
+  ones unchanged, 3 new). Lowest text contrast 4.63:1. Waiting for the owner's approval of the pull request.

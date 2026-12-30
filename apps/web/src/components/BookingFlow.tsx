@@ -46,7 +46,7 @@ export function BookingFlow({ api, slot, chosen, onChosen }: Props) {
   return (
     <>
       {picked && step.name !== 'book' && (
-        <p>
+        <p className="note">
           Picked: {picked.doctorName}, {formatClinicTime(picked.startsAt)}
         </p>
       )}
@@ -150,9 +150,11 @@ function BookingForm({ api, patient, isNew, picked, onBooked, onOtherPatient }: 
       {failed && <p role="alert">Could not load the doctors. Try again later.</p>}
       {!failed && !doctors && <p>Loading…</p>}
       {doctors && (
-        <form onSubmit={submit} aria-label="Book appointment">
+        <form className="panel" onSubmit={submit} aria-label="Book appointment">
           <SlotFields doctors={doctors} slot={slot} onChange={setSlot} />
-          <button disabled={busy}>Book</button>
+          <button className="primary" disabled={busy}>
+            Book
+          </button>
         </form>
       )}
       {booked && <p role="status">{booked}</p>}
