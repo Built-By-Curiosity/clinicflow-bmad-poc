@@ -89,6 +89,7 @@ recorded for cancelled appointments = 0 (owner E06).
 - Decision: 2026-12-29 — Epic split adopted verbatim from the PRD Epic map, in its build order. Added prerequisites the spine implies: epic-patients-intake waits on epic-booking (minimal patients table); epic-daily-views waits on epic-patients-intake (visit reason) and epic-availability (free slots).
 - Decision: 2026-12-29 — OQ-8 settled: 10 stories (E01 2, E04 2, E02 1, E03 2, E05 1, E06 2), each an end-to-end journey; all detailed at inception.
 - Decision: 2026-12-29 — UX design skipped for the PoC (owner); builders use plain functional screens and choose layout and states.
+- Decision: 2026-12-30 — After the ten stories, the owner asked for one shared look for all screens (CLIN-12, appearance only). This replaces "plain functional screens" above; there is still no separate UX design.
 - Decision: 2026-12-29 — No epic PRDs or epic architecture documents: the PRD, brief and spine settle each epic; columns and payloads are chosen in each story's build plan.
 - Decision: 2026-12-29 — Story keys CLIN-2..CLIN-11 under CLIN-1 (one branch, PR and metrics row each); story files stay in this ticket tree, not docs/stories/.
 - Decision: 2026-12-29 — Confirmed by the owner at Gate 4: an ADMIN may also do every receptionist action (search, register, book, reschedule, cancel); the PRD names receptionists only.

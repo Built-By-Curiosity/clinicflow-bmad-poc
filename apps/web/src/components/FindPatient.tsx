@@ -38,9 +38,10 @@ export function FindPatient({ api, onPick, onRegister }: Props) {
   }
 
   return (
-    <>
+    <section className="panel">
       <h3>Find the patient</h3>
       <form
+        className="row"
         onSubmit={(e) => find(e, 'check the last name and date of birth')}
         aria-label="Find by name"
       >
@@ -50,14 +51,22 @@ export function FindPatient({ api, onPick, onRegister }: Props) {
         <label>
           Date of birth <input name="date_of_birth" type="date" required />
         </label>{' '}
-        <button disabled={busy}>Find by name</button>
+        <button className="primary" disabled={busy}>
+          Find by name
+        </button>
       </form>
-      <p>or</p>
-      <form onSubmit={(e) => find(e, 'check the phone number')} aria-label="Find by phone">
+      <p className="or">or</p>
+      <form
+        className="row"
+        onSubmit={(e) => find(e, 'check the phone number')}
+        aria-label="Find by phone"
+      >
         <label>
           Phone <input name="phone" type="tel" required maxLength={40} autoComplete="off" />
         </label>{' '}
-        <button disabled={busy}>Find by phone</button>
+        <button className="primary" disabled={busy}>
+          Find by phone
+        </button>
       </form>
       {error && <p role="alert">{error}</p>}
       {result && (
@@ -65,7 +74,9 @@ export function FindPatient({ api, onPick, onRegister }: Props) {
           {result.patients.length > 0 ? (
             <PatientTable patients={result.patients} onPick={onPick} />
           ) : (
-            <p role="status">No patient found.</p>
+            <p role="status" className="note">
+              No patient found.
+            </p>
           )}
           <p>
             Not in the list?{' '}
@@ -73,6 +84,6 @@ export function FindPatient({ api, onPick, onRegister }: Props) {
           </p>
         </>
       )}
-    </>
+    </section>
   );
 }

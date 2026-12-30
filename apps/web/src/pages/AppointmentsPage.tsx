@@ -132,7 +132,7 @@ export function AppointmentsPage({ api, showCounts }: Props) {
   return (
     <>
       <h2>Appointments</h2>
-      <p>
+      <p className="row">
         <label>
           Day{' '}
           <input
@@ -145,10 +145,12 @@ export function AppointmentsPage({ api, showCounts }: Props) {
             }}
           />
         </label>{' '}
-        <button onClick={reload}>Refresh</button>
+        <button className="primary" onClick={reload}>
+          Refresh
+        </button>
       </p>
       {chosen && (
-        <p>
+        <p className="note">
           Pick a free time for{' '}
           <strong>
             {chosen.patient.first_name} {chosen.patient.last_name}, born{' '}
@@ -168,7 +170,7 @@ export function AppointmentsPage({ api, showCounts }: Props) {
       )}
       {shown?.counts && shown.appointments && (
         <section aria-label="Daily counts">
-          <ul>
+          <ul className="counts">
             <li>Appointments: {shown.counts.appointments}</li>
             <li>Cancellations: {shown.counts.cancellations}</li>
             <li>Late cancellations: {shown.counts.late_cancellations}</li>
@@ -178,52 +180,55 @@ export function AppointmentsPage({ api, showCounts }: Props) {
       )}
       {shown?.appointments?.length === 0 && <p>No appointments on this day.</p>}
       {!!shown?.appointments?.length && (
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Start</th>
-              <th scope="col">Length</th>
-              <th scope="col">Patient</th>
-              <th scope="col">Doctor</th>
-              <th scope="col">Status</th>
-              <th scope="col">Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {shown.appointments.map((a) => {
-              const what = `${a.patient_name}, ${toClinicTime(a.starts_at).time}`;
-              return (
-                <tr key={a.id}>
-                  <td>{toClinicTime(a.starts_at).time}</td>
-                  <td>{a.length_minutes} min</td>
-                  <td>{a.patient_name}</td>
-                  <td>{a.doctor_name}</td>
-                  <td>{statusText(a)}</td>
-                  <td>
-                    {a.status === 'booked' && (
-                      <>
-                        <button
-                          disabled={busy}
-                          onClick={() => start({ id: a.id, action: 'reschedule' })}
-                          aria-label={`Reschedule ${what}`}
-                        >
-                          Reschedule
-                        </button>{' '}
-                        <button
-                          disabled={busy}
-                          onClick={() => start({ id: a.id, action: 'cancel' })}
-                          aria-label={`Cancel ${what}`}
-                        >
-                          Cancel
-                        </button>
-                      </>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <div className="panel table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Start</th>
+                <th scope="col">Length</th>
+                <th scope="col">Patient</th>
+                <th scope="col">Doctor</th>
+                <th scope="col">Status</th>
+                <th scope="col">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.appointments.map((a) => {
+                const what = `${a.patient_name}, ${toClinicTime(a.starts_at).time}`;
+                return (
+                  <tr key={a.id} className={a.status === 'cancelled' ? 'cancelled' : undefined}>
+                    <td>{toClinicTime(a.starts_at).time}</td>
+                    <td className="short">{a.length_minutes} min</td>
+                    <td className="name">{a.patient_name}</td>
+                    <td className="name">{a.doctor_name}</td>
+                    <td>{statusText(a)}</td>
+                    <td>
+                      {a.status === 'booked' && (
+                        <>
+                          <button
+                            disabled={busy}
+                            onClick={() => start({ id: a.id, action: 'reschedule' })}
+                            aria-label={`Reschedule ${what}`}
+                          >
+                            Reschedule
+                          </button>{' '}
+                          <button
+                            className="danger"
+                            disabled={busy}
+                            onClick={() => start({ id: a.id, action: 'cancel' })}
+                            aria-label={`Cancel ${what}`}
+                          >
+                            Cancel
+                          </button>
+                        </>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       )}
       {selected && editing?.action === 'reschedule' && (
         <RescheduleForm
@@ -336,6 +341,7 @@ function CancelForm({ api, appointment, busy, onSubmit, onClose }: FormProps) {
     <ChangeForm
       title={`Cancel ${appointment.patient_name}, ${formatClinicTime(appointment.starts_at)}`}
       submitLabel="Cancel appointment"
+      submitStyle="danger"
       busy={busy}
       onSubmit={() => onSubmit({ save, failedAction: 'cancelled', hint: 'give a reason' })}
       onClose={onClose}
@@ -359,23 +365,34 @@ function CancelForm({ api, appointment, busy, onSubmit, onClose }: FormProps) {
 interface ChangeFormProps {
   title: string;
   submitLabel: string;
+  submitStyle?: 'primary' | 'danger';
   busy: boolean;
   onSubmit: () => void;
   onClose: () => void;
   children: ReactNode;
 }
 
-function ChangeForm({ title, submitLabel, busy, onSubmit, onClose, children }: ChangeFormProps) {
+function ChangeForm({
+  title,
+  submitLabel,
+  submitStyle = 'primary',
+  busy,
+  onSubmit,
+  onClose,
+  children,
+}: ChangeFormProps) {
   function submit(event: FormEvent) {
     event.preventDefault();
     onSubmit();
   }
 
   return (
-    <form onSubmit={submit} aria-label={title}>
+    <form className="panel" onSubmit={submit} aria-label={title}>
       <h3>{title}</h3>
       {children}
-      <button disabled={busy}>{submitLabel}</button>{' '}
+      <button className={submitStyle} disabled={busy}>
+        {submitLabel}
+      </button>{' '}
       <button type="button" disabled={busy} onClick={onClose}>
         Close
       </button>

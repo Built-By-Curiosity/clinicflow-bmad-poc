@@ -34,7 +34,7 @@ export function AffectedAppointments({ api, doctorId, version, onShowDay }: Prop
   }, [api, doctorId, version]);
 
   return (
-    <section aria-label="Booked outside availability">
+    <section className="panel" aria-label="Booked outside availability">
       <h3>Booked outside availability</h3>
       {failed && (
         <p role="alert">Could not load the appointments outside availability. Try again later.</p>
@@ -47,37 +47,39 @@ export function AffectedAppointments({ api, doctorId, version, onShowDay }: Prop
             These stay booked, but the doctor is not available then. The front desk can move or
             cancel them on the Appointments page.
           </p>
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Start</th>
-                <th scope="col">Length</th>
-                <th scope="col">Patient</th>
-                <th scope="col">Doctor</th>
-                {onShowDay && <th scope="col">Action</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {appointments.map((a) => (
-                <tr key={a.id}>
-                  <td>{formatClinicTime(a.starts_at)}</td>
-                  <td>{a.length_minutes} min</td>
-                  <td>{a.patient_name}</td>
-                  <td>{a.doctor_name}</td>
-                  {onShowDay && (
-                    <td>
-                      <button
-                        onClick={() => onShowDay(a)}
-                        aria-label={`Show the day of ${a.patient_name}, ${formatClinicTime(a.starts_at)}`}
-                      >
-                        Show day
-                      </button>
-                    </td>
-                  )}
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Start</th>
+                  <th scope="col">Length</th>
+                  <th scope="col">Patient</th>
+                  <th scope="col">Doctor</th>
+                  {onShowDay && <th scope="col">Action</th>}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {appointments.map((a) => (
+                  <tr key={a.id}>
+                    <td>{formatClinicTime(a.starts_at)}</td>
+                    <td className="short">{a.length_minutes} min</td>
+                    <td className="name">{a.patient_name}</td>
+                    <td className="name">{a.doctor_name}</td>
+                    {onShowDay && (
+                      <td>
+                        <button
+                          onClick={() => onShowDay(a)}
+                          aria-label={`Show the day of ${a.patient_name}, ${formatClinicTime(a.starts_at)}`}
+                        >
+                          Show day
+                        </button>
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </>
       )}
     </section>

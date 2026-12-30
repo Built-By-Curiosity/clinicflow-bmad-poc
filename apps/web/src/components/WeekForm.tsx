@@ -88,73 +88,75 @@ export function WeekForm({ api, doctorId, busy, setBusy, onChanged }: Props) {
   if (failed) return <p role="alert">Could not load the hours. Try again later.</p>;
   if (!rows) return <p>Loading…</p>;
   return (
-    <form onSubmit={submit} aria-label="Weekly hours">
+    <form className="panel" onSubmit={submit} aria-label="Weekly hours">
       <h3>Weekly hours</h3>
       <p>Times are in clinic time. For a break, add two times on the same day.</p>
       <fieldset disabled={busy}>
         {rows.length === 0 && <p>No hours: appointments cannot be booked.</p>}
         {rows.length > 0 && (
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Day</th>
-                <th scope="col">Start</th>
-                <th scope="col">End</th>
-                <th scope="col">Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r, index) => (
-                <tr key={r.key}>
-                  <td>
-                    <select
-                      aria-label={`Day, row ${index + 1}`}
-                      value={r.weekday}
-                      onChange={(e) => update(r.key, { weekday: Number(e.target.value) })}
-                    >
-                      {DAYS.map((day, weekday) => (
-                        <option key={day} value={weekday}>
-                          {day}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td>
-                    <input
-                      type="time"
-                      required
-                      aria-label={`Start, row ${index + 1}`}
-                      value={r.start}
-                      onChange={(e) => update(r.key, { start: e.target.value })}
-                    />
-                  </td>
-                  <td>
-                    <input
-                      type="time"
-                      required
-                      aria-label={`End, row ${index + 1}`}
-                      value={r.end}
-                      onChange={(e) => update(r.key, { end: e.target.value })}
-                    />
-                  </td>
-                  <td>
-                    <button
-                      type="button"
-                      aria-label={`Remove, row ${index + 1}`}
-                      onClick={() => edit((all) => all.filter((other) => other.key !== r.key))}
-                    >
-                      Remove
-                    </button>
-                  </td>
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Day</th>
+                  <th scope="col">Start</th>
+                  <th scope="col">End</th>
+                  <th scope="col">Action</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {rows.map((r, index) => (
+                  <tr key={r.key}>
+                    <td>
+                      <select
+                        aria-label={`Day, row ${index + 1}`}
+                        value={r.weekday}
+                        onChange={(e) => update(r.key, { weekday: Number(e.target.value) })}
+                      >
+                        {DAYS.map((day, weekday) => (
+                          <option key={day} value={weekday}>
+                            {day}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td>
+                      <input
+                        type="time"
+                        required
+                        aria-label={`Start, row ${index + 1}`}
+                        value={r.start}
+                        onChange={(e) => update(r.key, { start: e.target.value })}
+                      />
+                    </td>
+                    <td>
+                      <input
+                        type="time"
+                        required
+                        aria-label={`End, row ${index + 1}`}
+                        value={r.end}
+                        onChange={(e) => update(r.key, { end: e.target.value })}
+                      />
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        aria-label={`Remove, row ${index + 1}`}
+                        onClick={() => edit((all) => all.filter((other) => other.key !== r.key))}
+                      >
+                        Remove
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
         <button type="button" onClick={() => edit((all) => [...all, newRow(0, '', '')])}>
           Add hours
         </button>{' '}
-        <button>Save</button>
+        <button className="primary">Save</button>
       </fieldset>
       {saved && <p role="status">Weekly hours saved.</p>}
       {refusal && <p role="alert">{refusal}</p>}

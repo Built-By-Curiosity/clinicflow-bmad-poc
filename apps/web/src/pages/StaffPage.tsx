@@ -46,37 +46,40 @@ export function StaffPage({ api, myId }: Props) {
       {!failed && !staff && <p>Loading…</p>}
       {disableError && <p role="alert">{disableError}</p>}
       {staff && (
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Name</th>
-              <th scope="col">Email</th>
-              <th scope="col">Role</th>
-              <th scope="col">Status</th>
-              <th scope="col">Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {staff.map((s) => (
-              <tr key={s.id}>
-                <td>{s.name}</td>
-                <td>{s.email}</td>
-                <td>{s.role}</td>
-                <td>{s.disabled ? 'Disabled' : 'Active'}</td>
-                <td>
-                  {!s.disabled && s.id !== myId && (
-                    <button
-                      onClick={() => disable(s)}
-                      aria-label={`Disable ${s.name} (${s.email})`}
-                    >
-                      Disable
-                    </button>
-                  )}
-                </td>
+        <div className="panel table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Name</th>
+                <th scope="col">Email</th>
+                <th scope="col">Role</th>
+                <th scope="col">Status</th>
+                <th scope="col">Action</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {staff.map((s) => (
+                <tr key={s.id}>
+                  <td>{s.name}</td>
+                  <td>{s.email}</td>
+                  <td>{s.role}</td>
+                  <td>{s.disabled ? 'Disabled' : 'Active'}</td>
+                  <td>
+                    {!s.disabled && s.id !== myId && (
+                      <button
+                        className="danger"
+                        onClick={() => disable(s)}
+                        aria-label={`Disable ${s.name} (${s.email})`}
+                      >
+                        Disable
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
       {staff && <CreateStaffForm api={api} onCreated={add} />}
     </>

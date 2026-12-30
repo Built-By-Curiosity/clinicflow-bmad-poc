@@ -253,6 +253,7 @@ sender's log after the scripted scenario.
 | Logging | `get_logger(__name__)`, ids only (AD-9) |
 | Tests | API tests use the rolled-back `db_session` fixture; each invariant has a named test |
 | Web screens | one `PAGES` list (`apps/web/src/pages/index.tsx`) with URL hash, label and allowed roles; it drives the menu and the access check (CLIN-2); a role's first page is where it lands after login (CLIN-9) |
+| Web styling | one hand-written stylesheet, `apps/web/src/styles.css`, with the colours as variables at the top; no CSS or component library, no inline styles. Messages are styled by their role (`status` = success, `alert` = refusal), with `warning` and `note` as the exceptions (CLIN-12) |
 | Current time | services read "now" from one injectable clock, never `datetime.now()` directly |
 | Patient table ownership | E04 creates the minimal `patients` table (`first_name`, `last_name`, `date_of_birth`, `phone`) inside the `patients` module; E02 adds intake and search there, without renaming columns. Done in CLIN-6: `patients.email` (optional) and one `intakes` row per patient; patients seeded earlier get theirs from the seed script |
 

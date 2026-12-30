@@ -255,6 +255,13 @@ queued (D-12).
 Added by the owner during the build (2026-12-30, CLIN-9): the reason a doctor sees is the one given at
 registration, labelled so; the counts are of the appointments scheduled for the day.
 
+### Appearance (all screens)
+
+Added by the owner after the build (2026-12-30, CLIN-12): all staff screens share one clear look. The current page,
+the main action, and success, warning and refusal messages can be told apart at a glance, and not by colour alone. Target
+widths are a desktop (1280 px) and a tablet (768 px); phones are not a target. This changes no behaviour, text or
+requirement of E01 to E06.
+
 ### E06: Reminders
 
 CAP-6. Reminders are planned, replaced and skipped by rule and recorded by the mock sender. Done

@@ -78,13 +78,14 @@ export function RegisterPatient({ api, searched, onRegistered, onPickExisting, o
 
   return (
     <form
+      className="panel"
       onSubmit={submit}
       // The warning is about the answers as they were sent, so an edit needs a new check.
       onChange={() => setWarning(null)}
       aria-label="Register patient"
     >
       <h3>Register a new patient</h3>
-      <fieldset disabled={busy}>
+      <fieldset className="fields" disabled={busy}>
         {FIELDS.map(({ name, label, optional, type = 'text', maxLength }) => (
           <p key={name}>
             <label>
@@ -104,7 +105,7 @@ export function RegisterPatient({ api, searched, onRegistered, onPickExisting, o
         ))}
       </fieldset>
       {warning && (
-        <div role="alert">
+        <div role="alert" className="warning">
           <p>A patient with this name and date of birth is already registered:</p>
           <PatientTable patients={warning.matches} onPick={onPickExisting} />
           <button type="button" onClick={() => register(warning.answers, true)}>
@@ -113,7 +114,9 @@ export function RegisterPatient({ api, searched, onRegistered, onPickExisting, o
         </div>
       )}
       {refusal && <p role="alert">{refusal}</p>}
-      <button disabled={busy}>Register</button>{' '}
+      <button className="primary" disabled={busy}>
+        Register
+      </button>{' '}
       <button type="button" disabled={busy} onClick={onBack}>
         Back to search
       </button>
