@@ -3,7 +3,7 @@ title: "CLIN-12: Give the staff screens a clear, consistent look"
 type: change
 ticket: 'CLIN-12'
 created: '2026-12-30'
-status: built
+status: done
 baseline_revision: '6edc462'
 route: full
 route_source: auto
