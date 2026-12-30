@@ -4,10 +4,13 @@ import type {
   BookAppointmentRequest,
   CreateStaffRequest,
   DoctorListItem,
+  DuplicateWarning,
   HealthResponse,
   LoginRequest,
   LoginResponse,
   PatientListItem,
+  PatientSearch,
+  RegisterPatientRequest,
   RescheduleRequest,
   StaffListItem,
 } from '@clinicflow/api-types';
@@ -25,20 +28,26 @@ export class ApiError extends Error {
   readonly status: number;
   /** The API's own words, such as "doctor busy"; null when it sent none. */
   readonly reason: string | null;
+  /** For a possible duplicate: the patients already registered. */
+  readonly matches: PatientListItem[];
 
-  constructor(status: number, reason: string | null) {
+  constructor(status: number, reason: string | null, matches: PatientListItem[] = []) {
     super(`API request failed: ${status}`);
     this.status = status;
     this.reason = reason;
+    this.matches = matches;
   }
 }
 
-async function readReason(res: Response): Promise<string | null> {
+async function readError(res: Response): Promise<ApiError> {
   try {
-    const { detail } = (await res.json()) as { detail?: unknown };
-    return typeof detail === 'string' ? detail : null;
+    const body = (await res.json()) as { detail?: unknown } & Partial<
+      Pick<DuplicateWarning, 'matches'>
+    >;
+    const reason = typeof body.detail === 'string' ? body.detail : null;
+    return new ApiError(res.status, reason, body.matches);
   } catch {
-    return null;
+    return new ApiError(res.status, null);
   }
 }
 
@@ -66,7 +75,7 @@ export function createStaffApi(token: string, onSessionEnded: () => void) {
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     if (res.status === 401) onSessionEnded();
-    if (!res.ok) throw new ApiError(res.status, await readReason(res));
+    if (!res.ok) throw await readError(res);
     return (await res.json()) as T;
   }
 
@@ -74,7 +83,10 @@ export function createStaffApi(token: string, onSessionEnded: () => void) {
     listStaff: () => request<StaffListItem[]>('GET', '/staff'),
     createStaff: (staff: CreateStaffRequest) => request<StaffListItem>('POST', '/staff', staff),
     listDoctors: () => request<DoctorListItem[]>('GET', '/doctors'),
-    listPatients: () => request<PatientListItem[]>('GET', '/patients'),
+    searchPatients: (search: PatientSearch) =>
+      request<PatientListItem[]>('POST', '/patients/search', search),
+    registerPatient: (patient: RegisterPatientRequest) =>
+      request<PatientListItem>('POST', '/patients', patient),
     bookAppointment: (booking: BookAppointmentRequest) =>
       request<AppointmentResponse>('POST', '/appointments', booking),
     listAppointments: (date: string) =>

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { book, unusedMonday } from './appointments';
+import { BRAM, ODALYS, book, unusedMonday } from './appointments';
 import { RECEPTIONIST, logIn } from './staff';
 
 // The screen must use clinic time (Chicago) even when the browser is elsewhere.
@@ -11,26 +11,26 @@ test('E04-REQ-11: a receptionist books, then sees why a clash is refused', async
   await logIn(page, RECEPTIONIST);
   await page.getByRole('link', { name: 'Book appointment' }).click();
 
-  await book(page, 'Fenwick, Odalys', 'Dr. Aisha Rahman', monday, '09:00');
+  await book(page, ODALYS, 'Dr. Aisha Rahman', monday, '09:00');
   const booked = page.getByRole('status');
   await expect(booked).toContainText('Booked: Odalys Fenwick with Dr. Aisha Rahman, Monday');
   await expect(booked).toContainText(/9:00\sAM, 15 minutes/);
 
-  await book(page, 'Castellan, Bram', 'Dr. Aisha Rahman', monday, '09:00');
+  await book(page, BRAM, 'Dr. Aisha Rahman', monday, '09:00');
   await expect(page.getByRole('alert')).toHaveText('Not booked: doctor busy.');
   await expect(booked).toHaveCount(0);
 
-  await book(page, 'Fenwick, Odalys', 'Dr. Tom Becker', monday, '09:00');
+  await book(page, ODALYS, 'Dr. Tom Becker', monday, '09:00');
   await expect(page.getByRole('alert')).toHaveText('Not booked: patient busy.');
 
-  await book(page, 'Castellan, Bram', 'Dr. Aisha Rahman', monday, '17:00');
+  await book(page, BRAM, 'Dr. Aisha Rahman', monday, '17:00');
   await expect(page.getByRole('alert')).toHaveText('Not booked: outside hours.');
 
-  await book(page, 'Castellan, Bram', 'Dr. Aisha Rahman', '2020-01-06', '09:00');
+  await book(page, BRAM, 'Dr. Aisha Rahman', '2020-01-06', '09:00');
   await expect(page.getByRole('alert')).toHaveText('Not booked: in the past.');
 
   // No answer from the API is not a refusal: the booking may have been saved.
   await page.route('**/appointments', (route) => route.abort());
-  await book(page, 'Castellan, Bram', 'Dr. Aisha Rahman', monday, '10:00');
+  await book(page, BRAM, 'Dr. Aisha Rahman', monday, '10:00');
   await expect(page.getByRole('alert')).toContainText('it may have been saved');
 });

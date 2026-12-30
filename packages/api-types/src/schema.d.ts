@@ -90,6 +90,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/patients/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Search Patients */
+        post: operations["search_patients_patients_search_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/patients": {
         parameters: {
             query?: never;
@@ -97,10 +114,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Patients */
-        get: operations["list_patients_patients_get"];
+        get?: never;
         put?: never;
-        post?: never;
+        /** Register Patient */
+        post: operations["register_patient_patients_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -253,6 +270,20 @@ export interface components {
             /** Name */
             name: string;
         };
+        /**
+         * DuplicateWarning
+         * @description Nothing was created: these patients have the same name and date of birth.
+         */
+        DuplicateWarning: {
+            /**
+             * Detail
+             * @default possible duplicate
+             * @constant
+             */
+            detail: "possible duplicate";
+            /** Matches */
+            matches: components["schemas"]["PatientListItem"][];
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -308,6 +339,55 @@ export interface components {
              * Format: date
              */
             date_of_birth: string;
+            /** Phone */
+            phone: string;
+        };
+        /**
+         * PatientSearch
+         * @description Last name and date of birth together, or a phone number.
+         */
+        PatientSearch: {
+            /** Last Name */
+            last_name?: string | null;
+            /** Date Of Birth */
+            date_of_birth?: string | null;
+            /** Phone */
+            phone?: string | null;
+        };
+        /** RegisterPatientRequest */
+        RegisterPatientRequest: {
+            /** First Name */
+            first_name: string;
+            /** Last Name */
+            last_name: string;
+            /**
+             * Date Of Birth
+             * Format: date
+             */
+            date_of_birth: string;
+            /** Phone */
+            phone: string;
+            /** Reason For Visit */
+            reason_for_visit: string;
+            /** Allergies */
+            allergies: string;
+            /** Emergency Contact Name */
+            emergency_contact_name: string;
+            /** Emergency Contact Phone */
+            emergency_contact_phone: string;
+            /** Email */
+            email?: string | null;
+            /** Address */
+            address?: string | null;
+            /** Current Medications */
+            current_medications?: string | null;
+            /** Known Conditions */
+            known_conditions?: string | null;
+            /**
+             * Confirm Duplicate
+             * @default false
+             */
+            confirm_duplicate: boolean;
         };
         /** RescheduleRequest */
         RescheduleRequest: {
@@ -523,14 +603,18 @@ export interface operations {
             };
         };
     };
-    list_patients_patients_get: {
+    search_patients_patients_search_post: {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatientSearch"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -539,6 +623,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PatientListItem"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    register_patient_patients_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterPatientRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientListItem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DuplicateWarning"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

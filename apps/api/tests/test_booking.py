@@ -179,19 +179,10 @@ def test_inv_5_doctor_role_is_403(desk: Desk, db_session: Session, clock: FakeCl
     doctor = db_session.get_one(StaffUser, desk.rahman)
     desk.header = {"Authorization": f"Bearer {issue_token(doctor, clock())}"}
     assert_refused(desk, db_session, 403, None)
-    for path in ("/patients", "/doctors"):
-        assert desk.api.get(path, headers=desk.header).status_code == 403
+    assert desk.api.get("/doctors", headers=desk.header).status_code == 403
 
 
-def test_lists_for_the_booking_screen(desk: Desk, db_session: Session) -> None:
-    patients = desk.api.get("/patients", headers=desk.header).json()
-    assert [p["last_name"] for p in patients] == ["Castellan", "Fenwick"]
-    assert patients[1] == {
-        "id": desk.patient_a,
-        "first_name": "Odalys",
-        "last_name": "Fenwick",
-        "date_of_birth": "1984-03-12",
-    }
+def test_the_booking_screen_lists_active_doctors(desk: Desk, db_session: Session) -> None:
     db_session.get_one(StaffUser, desk.rahman).disabled = True
     db_session.commit()
     doctors = desk.api.get("/doctors", headers=desk.header).json()

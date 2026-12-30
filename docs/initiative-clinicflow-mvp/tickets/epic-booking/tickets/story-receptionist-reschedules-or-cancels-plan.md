@@ -3,7 +3,7 @@ title: "CLIN-5: Receptionist reschedules or cancels"
 type: feature
 ticket: '2'
 created: '2026-12-30'
-status: built
+status: done
 baseline_revision: '4810b9702eb58b7a5cac61c76e60e150e3fb643d'
 route: full
 route_source: auto
