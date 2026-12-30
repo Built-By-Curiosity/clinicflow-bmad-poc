@@ -3,7 +3,7 @@ title: "CLIN-11: Reminder edge cases and the full scenario"
 type: feature
 ticket: '2'
 created: '2026-12-30'
-status: built
+status: done
 baseline_revision: '10edfabe99400f1c50a9e693d37ed0fc42434c40'
 route: full
 route_source: auto
