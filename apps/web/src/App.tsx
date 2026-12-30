@@ -1,7 +1,6 @@
 import type { LoginResponse } from '@clinicflow/api-types';
 import { useCallback, useEffect, useState } from 'react';
 import { getHealth } from './api/client';
-import { HOME } from './pages';
 import { LoginPage } from './pages/LoginPage';
 import { StaffArea } from './StaffArea';
 
@@ -27,7 +26,7 @@ export function App() {
   function logOut() {
     setNotice(null);
     setLogin(null);
-    window.location.hash = HOME.hash;
+    window.location.hash = '#/'; // the next login opens on that role's own day
   }
 
   return (

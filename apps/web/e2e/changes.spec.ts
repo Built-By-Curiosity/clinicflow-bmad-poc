@@ -21,7 +21,7 @@ test('E04-REQ-20: a receptionist reschedules, then cancels with a reason', async
   }
 
   await page.getByRole('link', { name: 'Appointments' }).click();
-  await page.getByLabel('Day').fill(monday);
+  await page.getByLabel('Day', { exact: true }).fill(monday);
   const row = page.getByRole('row', { name: 'Imogen Thackeray' });
   await expect(row).toContainText('09:00');
 

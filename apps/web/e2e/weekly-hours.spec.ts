@@ -9,7 +9,7 @@ test('E03-REQ-01, 04, 06: a doctor sets hours, and booking outside them is refus
   const { name, email, password } = await createDoctor(page, 'Hours');
 
   await switchTo(page, email, password);
-  await expect(menu(page)).toHaveText(['Home', 'Availability']);
+  await expect(menu(page)).toHaveText(['My day', 'Availability']);
   await page.getByRole('link', { name: 'Availability' }).click();
   await expect(page.getByText('No hours: appointments cannot be booked.')).toBeVisible();
   await page.getByRole('button', { name: 'Add hours' }).click();

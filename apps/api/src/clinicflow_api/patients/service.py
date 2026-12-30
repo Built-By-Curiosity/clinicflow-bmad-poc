@@ -62,3 +62,9 @@ def lock_patient(db: Session, patient_id: int) -> bool:
 def patient_names(db: Session, ids: Iterable[int]) -> dict[int, str]:
     query = select(Patient).where(Patient.id.in_(ids))
     return {p.id: f"{p.first_name} {p.last_name}" for p in db.scalars(query)}
+
+
+def reasons_for_visit(db: Session, ids: Iterable[int]) -> dict[int, str]:
+    """What each patient gave as the reason at registration; none for a patient without intake."""
+    query = select(Intake).where(Intake.patient_id.in_(ids))
+    return {intake.patient_id: intake.reason_for_visit for intake in db.scalars(query)}

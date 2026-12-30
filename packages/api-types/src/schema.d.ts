@@ -249,6 +249,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/dashboard/free-slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Free Slots */
+        get: operations["read_free_slots_dashboard_free_slots_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/dashboard/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Daily Counts */
+        get: operations["read_daily_counts_dashboard_counts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/dashboard/doctors/{doctor_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Doctor Day */
+        get: operations["read_doctor_day_dashboard_doctors__doctor_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -336,6 +387,60 @@ export interface components {
             /** Password */
             password: string;
         };
+        /**
+         * DailyCounts
+         * @description Of the appointments scheduled for one clinic-local date.
+         */
+        DailyCounts: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Appointments */
+            appointments: number;
+            /** Cancellations */
+            cancellations: number;
+            /** Late Cancellations */
+            late_cancellations: number;
+            /** Reminders Queued */
+            reminders_queued: number;
+        };
+        /** DoctorDay */
+        DoctorDay: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Appointments */
+            appointments: components["schemas"]["DoctorDayItem"][];
+        };
+        /** DoctorDayItem */
+        DoctorDayItem: {
+            /** Id */
+            id: number;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /** Length Minutes */
+            length_minutes: number;
+            /** Patient Name */
+            patient_name: string;
+            /** Reason For Visit */
+            reason_for_visit: string | null;
+        };
+        /** DoctorFreeSlots */
+        DoctorFreeSlots: {
+            /** Doctor Id */
+            doctor_id: number;
+            /** Doctor Name */
+            doctor_name: string;
+            /** Starts */
+            starts: string[];
+        };
         /** DoctorListItem */
         DoctorListItem: {
             /** Id */
@@ -356,6 +461,19 @@ export interface components {
             detail: "possible duplicate";
             /** Matches */
             matches: components["schemas"]["PatientListItem"][];
+        };
+        /**
+         * FreeSlots
+         * @description Every active doctor's free 15-minute starts on one clinic-local date.
+         */
+        FreeSlots: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Doctors */
+            doctors: components["schemas"]["DoctorFreeSlots"][];
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1120,6 +1238,104 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AppointmentListItem"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_free_slots_dashboard_free_slots_get: {
+        parameters: {
+            query?: {
+                /** @description A date in clinic time; the clinic's today when left out */
+                date?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FreeSlots"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_daily_counts_dashboard_counts_get: {
+        parameters: {
+            query?: {
+                /** @description A date in clinic time; the clinic's today when left out */
+                date?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyCounts"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_doctor_day_dashboard_doctors__doctor_id__get: {
+        parameters: {
+            query?: {
+                /** @description A date in clinic time; the clinic's today when left out */
+                date?: string | null;
+            };
+            header?: never;
+            path: {
+                doctor_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoctorDay"];
                 };
             };
             /** @description Validation Error */

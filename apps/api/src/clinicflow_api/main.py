@@ -14,6 +14,7 @@ from clinicflow_api.auth.routes import doctors_router, login_router, staff_route
 from clinicflow_api.availability.routes import router as availability_router
 from clinicflow_api.core.config import get_settings
 from clinicflow_api.core.logging import configure_logging, get_logger
+from clinicflow_api.dashboard.routes import router as dashboard_router
 from clinicflow_api.patients.routes import router as patients_router
 from clinicflow_api.schemas import HealthResponse
 
@@ -72,6 +73,7 @@ def create_app() -> FastAPI:
     app.include_router(patients_router)
     app.include_router(appointments_router)
     app.include_router(affected_router)
+    app.include_router(dashboard_router)
 
     @app.exception_handler(RequestValidationError)
     async def invalid_request(_request: Request, exc: RequestValidationError) -> JSONResponse:

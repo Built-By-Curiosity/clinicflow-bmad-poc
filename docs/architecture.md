@@ -241,7 +241,7 @@ table (status and sent time per row) after the scripted scenario.
 | Config | environment variables via `Settings`; new keys added to `.env.example` |
 | Logging | `get_logger(__name__)`, ids only (AD-9) |
 | Tests | API tests use the rolled-back `db_session` fixture; each invariant has a named test |
-| Web screens | one `PAGES` list (`apps/web/src/pages/index.tsx`) with URL hash, label and allowed roles; it drives the menu and the access check (CLIN-2) |
+| Web screens | one `PAGES` list (`apps/web/src/pages/index.tsx`) with URL hash, label and allowed roles; it drives the menu and the access check (CLIN-2); a role's first page is where it lands after login (CLIN-9) |
 | Current time | services read "now" from one injectable clock, never `datetime.now()` directly |
 | Patient table ownership | E04 creates the minimal `patients` table (`first_name`, `last_name`, `date_of_birth`, `phone`) inside the `patients` module; E02 adds intake and search there, without renaming columns. Done in CLIN-6: `patients.email` (optional) and one `intakes` row per patient; patients seeded earlier get theirs from the seed script |
 
@@ -311,7 +311,13 @@ A doctor is a staff user with role DOCTOR: `doctor_id` points to `staff_users`, 
 | Reminder calls `plan_for_appointment(db, appointment_id)` and `cancel_for_appointment(db, appointment_id)` | no-ops (CLIN-4, CLIN-5) | E06 (stub in E04) | `apps/api/src/clinicflow_api/reminders/service.py` |
 
 `GET /appointments?date=` (CLIN-5, module `appointments`) lists one clinic-local date for all doctors, for
-RECEPTIONIST and ADMIN; E05 can build its daily views on `appointments.service.list_day()`.
+RECEPTIONIST and ADMIN.
+
+Daily views (CLIN-9, module `dashboard`, read-only). `date` is optional and means the clinic's today when left out:
+
+- `GET /dashboard/free-slots`: each active doctor's free 15-minute starts, by the booking rules (RECEPTIONIST, ADMIN).
+- `GET /dashboard/doctors/{doctor_id}`: a DOCTOR's own booked appointments with the reason given at registration.
+- `GET /dashboard/counts`: appointments scheduled for the date, by status, and reminders queued (ADMIN).
 
 Weekly hours (CLIN-7, module `availability`): `GET` and `PUT /doctors/{doctor_id}/weekly-hours`, for the doctor
 themselves and any ADMIN. A `PUT` replaces the whole week. Weekdays count from Monday = 0, times are clinic
@@ -349,7 +355,6 @@ Patients (CLIN-6, module `patients`), for RECEPTIONIST and ADMIN:
 | Deferred | Owner | Revisit when |
 | --- | --- | --- |
 | Table columns and endpoint payloads | each epic's design (arch-epic) | epic inception |
-| Dashboard query shape and counts | E05 | E05 inception |
 | Real email/SMS provider and consent (OQ-3 gate) | future pilot | before any real provider |
 
 ## Open questions

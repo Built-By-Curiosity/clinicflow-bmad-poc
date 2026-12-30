@@ -1,10 +1,19 @@
-import type { AppointmentListItem, DoctorListItem } from '@clinicflow/api-types';
+import type {
+  AppointmentListItem,
+  DailyCounts,
+  DoctorListItem,
+  FreeSlots as Slots,
+} from '@clinicflow/api-types';
 import { useEffect, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import type { StaffApi } from '../api/client';
 import { explainChangeError } from '../changeError';
 import { AffectedAppointments } from '../components/AffectedAppointments';
 import { formatClinicTime, toClinicTime } from '../clinicTime';
+import { BookingFlow } from '../components/BookingFlow';
+import type { ChosenPatient } from '../components/BookingFlow';
+import { FreeSlots } from '../components/FreeSlots';
+import type { PickedSlot } from '../components/FreeSlots';
 import { SlotFields, toRequest } from '../components/SlotFields';
 import type { Slot } from '../components/SlotFields';
 
@@ -13,6 +22,10 @@ interface Day {
   /** null when the day could not be loaded. */
   appointments: AppointmentListItem[] | null;
   doctors: DoctorListItem[];
+  /** null when they could not be loaded. */
+  freeSlots: Slots['doctors'] | null;
+  /** null when they could not be loaded, or for staff who do not see them. */
+  counts: DailyCounts | null;
 }
 
 /** The appointment being changed and how. */
@@ -26,11 +39,21 @@ function statusText(a: AppointmentListItem): string {
   return `Cancelled${a.cancelled_late ? ' late' : ''}: ${a.cancel_reason}`;
 }
 
-export function AppointmentsPage({ api }: { api: StaffApi }) {
+interface Props {
+  api: StaffApi;
+  /** The manager's counts, which the API gives to an ADMIN only. */
+  showCounts: boolean;
+}
+
+/** One day of all doctors: today when it opens. */
+export function AppointmentsPage({ api, showCounts }: Props) {
   const [date, setDate] = useState(() => toClinicTime(Date.now()).date);
   const [day, setDay] = useState<Day | null>(null);
   const [version, setVersion] = useState(0);
   const [editing, setEditing] = useState<Editing | null>(null);
+  const [booking, setBooking] = useState<PickedSlot | null>(null);
+  /** Kept while another free time is chosen for them. */
+  const [chosen, setChosen] = useState<ChosenPatient | null>(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<string | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -38,13 +61,27 @@ export function AppointmentsPage({ api }: { api: StaffApi }) {
   useEffect(() => {
     if (!date) return;
     let current = true; // a slow answer for an earlier date must not replace this one
-    Promise.all([api.listAppointments(date), api.listDoctors()])
-      .then(([appointments, doctors]) => current && setDay({ date, appointments, doctors }))
-      .catch(() => current && setDay({ date, appointments: null, doctors: [] }));
+    Promise.all([
+      api.listAppointments(date),
+      api.listDoctors(),
+      // The day can be worked with even when one of these two fails.
+      api.readFreeSlots(date).catch(() => null),
+      showCounts ? api.readDailyCounts(date).catch(() => null) : null,
+    ])
+      .then(
+        ([appointments, doctors, free, counts]) =>
+          current &&
+          setDay({ date, appointments, doctors, freeSlots: free?.doctors ?? null, counts }),
+      )
+      .catch(
+        () =>
+          current &&
+          setDay({ date, appointments: null, doctors: [], freeSlots: null, counts: null }),
+      );
     return () => {
       current = false;
     };
-  }, [api, date, version]);
+  }, [api, date, version, showCounts]);
 
   const reload = () => setVersion((v) => v + 1);
 
@@ -72,6 +109,26 @@ export function AppointmentsPage({ api }: { api: StaffApi }) {
   const shown = day?.date === date ? day : null;
   const selected = shown?.appointments?.find((a) => a.id === editing?.id);
 
+  if (booking) {
+    return (
+      <>
+        <h2>Book appointment</h2>
+        <p>
+          <button
+            onClick={() => {
+              setBooking(null);
+              setDay(null); // the rows and free times are out of date until the reload is done
+              start(null);
+            }}
+          >
+            Back to the day
+          </button>
+        </p>
+        <BookingFlow api={api} slot={booking} chosen={chosen} onChosen={setChosen} />
+      </>
+    );
+  }
+
   return (
     <>
       <h2>Appointments</h2>
@@ -90,11 +147,34 @@ export function AppointmentsPage({ api }: { api: StaffApi }) {
         </label>{' '}
         <button onClick={reload}>Refresh</button>
       </p>
+      {chosen && (
+        <p>
+          Pick a free time for{' '}
+          <strong>
+            {chosen.patient.first_name} {chosen.patient.last_name}, born{' '}
+            {chosen.patient.date_of_birth}
+          </strong>{' '}
+          <button onClick={() => setChosen(null)}>Stop booking</button>
+        </p>
+      )}
       {done && <p role="status">{done}</p>}
       {refusal && <p role="alert">{refusal}</p>}
       {date && !shown && <p>Loading…</p>}
       {shown && !shown.appointments && (
         <p role="alert">Could not load the appointments. Try again later.</p>
+      )}
+      {showCounts && shown?.appointments && !shown.counts && (
+        <p role="alert">Could not load the counts. Try again later.</p>
+      )}
+      {shown?.counts && shown.appointments && (
+        <section aria-label="Daily counts">
+          <ul>
+            <li>Appointments: {shown.counts.appointments}</li>
+            <li>Cancellations: {shown.counts.cancellations}</li>
+            <li>Late cancellations: {shown.counts.late_cancellations}</li>
+            <li>Reminders queued: {shown.counts.reminders_queued}</li>
+          </ul>
+        </section>
       )}
       {shown?.appointments?.length === 0 && <p>No appointments on this day.</p>}
       {!!shown?.appointments?.length && (
@@ -166,6 +246,12 @@ export function AppointmentsPage({ api }: { api: StaffApi }) {
           onSubmit={submit}
           onClose={() => start(null)}
         />
+      )}
+      {shown?.appointments && !shown.freeSlots && (
+        <p role="alert">Could not load the free times. Try again later.</p>
+      )}
+      {shown?.appointments && shown.freeSlots && (
+        <FreeSlots doctors={shown.freeSlots} disabled={busy} onPick={setBooking} />
       )}
       <AffectedAppointments
         api={api}

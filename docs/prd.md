@@ -252,6 +252,9 @@ Moves no OKR directly. Needs E01, E04.
 Saved for this epic: admin counts = appointments, cancellations, late cancellations, reminders
 queued (D-12).
 
+Added by the owner during the build (2026-12-30, CLIN-9): the reason a doctor sees is the one given at
+registration, labelled so; the counts are of the appointments scheduled for the day.
+
 ### E06: Reminders
 
 CAP-6. Reminders are planned, replaced and skipped by rule and recorded by the mock sender. Done
