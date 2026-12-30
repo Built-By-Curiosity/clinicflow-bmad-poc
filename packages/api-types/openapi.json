@@ -251,21 +251,78 @@
       }
     },
     "/appointments": {
+      "get": {
+        "tags": [
+          "appointments"
+        ],
+        "summary": "List Appointments",
+        "operationId": "list_appointments_appointments_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "A date in clinic time",
+              "title": "Date"
+            },
+            "description": "A date in clinic time"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AppointmentListItem"
+                  },
+                  "title": "Response List Appointments Appointments Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
       "post": {
         "tags": [
           "appointments"
         ],
         "summary": "Book Appointment",
         "operationId": "book_appointment_appointments_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/BookAppointmentRequest"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "201": {
@@ -288,17 +345,195 @@
               }
             }
           }
-        },
+        }
+      }
+    },
+    "/appointments/{appointment_id}/reschedule": {
+      "post": {
+        "tags": [
+          "appointments"
+        ],
+        "summary": "Reschedule Appointment",
+        "operationId": "reschedule_appointment_appointments__appointment_id__reschedule_post",
         "security": [
           {
             "HTTPBearer": []
           }
-        ]
+        ],
+        "parameters": [
+          {
+            "name": "appointment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Appointment Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RescheduleRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppointmentResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/appointments/{appointment_id}/cancel": {
+      "post": {
+        "tags": [
+          "appointments"
+        ],
+        "summary": "Cancel Appointment",
+        "operationId": "cancel_appointment_appointments__appointment_id__cancel_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "appointment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Appointment Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppointmentResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     }
   },
   "components": {
     "schemas": {
+      "AppointmentListItem": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "patient_id": {
+            "type": "integer",
+            "title": "Patient Id"
+          },
+          "doctor_id": {
+            "type": "integer",
+            "title": "Doctor Id"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At"
+          },
+          "length_minutes": {
+            "type": "integer",
+            "title": "Length Minutes"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AppointmentStatus"
+          },
+          "cancel_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Reason"
+          },
+          "cancelled_late": {
+            "type": "boolean",
+            "title": "Cancelled Late"
+          },
+          "patient_name": {
+            "type": "string",
+            "title": "Patient Name"
+          },
+          "doctor_name": {
+            "type": "string",
+            "title": "Doctor Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "patient_id",
+          "doctor_id",
+          "starts_at",
+          "length_minutes",
+          "status",
+          "cancel_reason",
+          "cancelled_late",
+          "patient_name",
+          "doctor_name"
+        ],
+        "title": "AppointmentListItem"
+      },
       "AppointmentResponse": {
         "properties": {
           "id": {
@@ -324,6 +559,21 @@
           },
           "status": {
             "$ref": "#/components/schemas/AppointmentStatus"
+          },
+          "cancel_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Reason"
+          },
+          "cancelled_late": {
+            "type": "boolean",
+            "title": "Cancelled Late"
           }
         },
         "type": "object",
@@ -333,7 +583,9 @@
           "doctor_id",
           "starts_at",
           "length_minutes",
-          "status"
+          "status",
+          "cancel_reason",
+          "cancelled_late"
         ],
         "title": "AppointmentResponse"
       },
@@ -347,12 +599,6 @@
       },
       "BookAppointmentRequest": {
         "properties": {
-          "patient_id": {
-            "type": "integer",
-            "maximum": 2147483647.0,
-            "minimum": 1.0,
-            "title": "Patient Id"
-          },
           "doctor_id": {
             "type": "integer",
             "maximum": 2147483647.0,
@@ -371,16 +617,38 @@
               30
             ],
             "title": "Length Minutes"
+          },
+          "patient_id": {
+            "type": "integer",
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Patient Id"
           }
         },
         "type": "object",
         "required": [
-          "patient_id",
           "doctor_id",
           "starts_at",
-          "length_minutes"
+          "length_minutes",
+          "patient_id"
         ],
         "title": "BookAppointmentRequest"
+      },
+      "CancelRequest": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "pattern": "^[^\\x00]+$",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "CancelRequest"
       },
       "CreateStaffRequest": {
         "properties": {
@@ -560,6 +828,36 @@
           "date_of_birth"
         ],
         "title": "PatientListItem"
+      },
+      "RescheduleRequest": {
+        "properties": {
+          "doctor_id": {
+            "type": "integer",
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Doctor Id"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At"
+          },
+          "length_minutes": {
+            "type": "integer",
+            "enum": [
+              15,
+              30
+            ],
+            "title": "Length Minutes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "doctor_id",
+          "starts_at",
+          "length_minutes"
+        ],
+        "title": "RescheduleRequest"
       },
       "Role": {
         "type": "string",

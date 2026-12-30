@@ -8,6 +8,7 @@ from sqlalchemy import (
     ForeignKey,
     String,
     Text,
+    false,
     text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, ExcludeConstraint
@@ -26,6 +27,8 @@ class AppointmentStatus(StrEnum):
 
 class AuditAction(StrEnum):
     CREATED = "created"
+    RESCHEDULED = "rescheduled"
+    CANCELLED = "cancelled"
 
 
 def _no_overlap(column: str, name: str) -> ExcludeConstraint:
@@ -48,6 +51,13 @@ class Appointment(Base):
             "ends_at - starts_at IN (interval '15 minutes', interval '30 minutes')",
             name="ck_appointments_length",
         ),
+        CheckConstraint(
+            "(status = 'cancelled') = (cancel_reason IS NOT NULL)",
+            name="ck_appointments_cancel_reason",
+        ),
+        CheckConstraint(
+            "status = 'cancelled' OR NOT cancelled_late", name="ck_appointments_cancelled_late"
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -66,6 +76,9 @@ class Appointment(Base):
             values_callable=lambda statuses: [s.value for s in statuses],
         )
     )
+    # Free text that may hold patient details: never copy it to the audit trail or a log.
+    cancel_reason: Mapped[str | None] = mapped_column(String(500))
+    cancelled_late: Mapped[bool] = mapped_column(default=False, server_default=false())
 
     @property
     def length_minutes(self) -> int:

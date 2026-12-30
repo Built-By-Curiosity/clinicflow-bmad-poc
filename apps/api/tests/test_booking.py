@@ -1,98 +1,21 @@
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from threading import Barrier
 from typing import Any
-from zoneinfo import ZoneInfo
 
 import pytest
-from conftest import FakeClock
-from fastapi.testclient import TestClient
-from sqlalchemy import Connection, delete, func, select
+from conftest import MONDAY, NINE, Desk, FakeClock, clinic, rows
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from clinicflow_api.appointments.models import Appointment, AppointmentStatus, AuditEntry
 from clinicflow_api.auth.models import Role, StaffUser
 from clinicflow_api.auth.service import issue_token
-from clinicflow_api.core.clock import get_clock
-from clinicflow_api.db import get_engine
-from clinicflow_api.main import create_app
-from clinicflow_api.patients.models import Patient
 from clinicflow_api.reminders import service as reminders
-from clinicflow_api.seed import PATIENTS
 
 pytestmark = pytest.mark.db
-
-CHICAGO = ZoneInfo("America/Chicago")
-
-
-def clinic(day: str, time: str) -> datetime:
-    return datetime.fromisoformat(f"{day}T{time}").replace(tzinfo=CHICAGO)
-
-
-# The fake clock stands at 08:00 clinic time on this Monday.
-MONDAY = "2026-01-05"
-NINE = clinic(MONDAY, "09:00")
-
-
-@dataclass
-class Desk:
-    """A receptionist's view of the API, with two doctors and two patients."""
-
-    api: TestClient
-    header: dict[str, str]
-    actor_id: int
-    rahman: int
-    becker: int
-    patient_a: int
-    patient_b: int
-
-    def book(self, **changes: Any) -> Any:
-        """Patient A with Dr. Rahman on Monday 09:00 for 15 minutes, unless changed."""
-        body = {
-            "patient_id": self.patient_a,
-            "doctor_id": self.rahman,
-            "starts_at": NINE,
-            "length_minutes": 15,
-        } | changes
-        if isinstance(body["starts_at"], datetime):
-            body["starts_at"] = body["starts_at"].isoformat()
-        return self.api.post("/appointments", headers=self.header, json=body)
-
-
-@pytest.fixture
-def desk(
-    api: TestClient,
-    db_session: Session,
-    clock: FakeClock,
-    make_staff: Callable[..., StaffUser],
-    make_patient: Callable[[int], Patient],
-) -> Desk:
-    rahman = make_staff(Role.DOCTOR)
-    becker = StaffUser(
-        email="becker@test.example.com",
-        name="Test Becker",
-        role=Role.DOCTOR,
-        password_hash="-",  # noqa: S106
-    )
-    db_session.add(becker)
-    db_session.commit()
-    receptionist = make_staff(Role.RECEPTIONIST)
-    return Desk(
-        api=api,
-        header={"Authorization": f"Bearer {issue_token(receptionist, clock())}"},
-        actor_id=receptionist.id,
-        rahman=rahman.id,
-        becker=becker.id,
-        patient_a=make_patient(0).id,
-        patient_b=make_patient(1).id,
-    )
-
-
-def rows(db: Session, model: type[Appointment] | type[AuditEntry]) -> int:
-    return db.scalar(select(func.count()).select_from(model)) or 0
 
 
 def assert_refused(desk: Desk, db: Session, status: int, reason: str | None, **body: Any) -> None:
@@ -115,6 +38,8 @@ def test_req_01_book(desk: Desk, db_session: Session) -> None:
         "starts_at": "2026-01-05T15:00:00Z",
         "length_minutes": 30,
         "status": "booked",
+        "cancel_reason": None,
+        "cancelled_late": False,
     }
     db_session.refresh(stored)
     assert (stored.starts_at, stored.ends_at) == (NINE, NINE + timedelta(minutes=30))
@@ -279,7 +204,9 @@ def test_inv_1_and_2_the_database_alone_refuses_a_clash(
 ) -> None:
     def add(status: AppointmentStatus, **ids: int) -> None:
         end = NINE + timedelta(minutes=15)
-        db_session.add(Appointment(starts_at=NINE, ends_at=end, status=status, **ids))
+        reason = "synthetic" if status == AppointmentStatus.CANCELLED else None
+        visit = Appointment(starts_at=NINE, ends_at=end, status=status, cancel_reason=reason, **ids)
+        db_session.add(visit)
         db_session.commit()
 
     first = {"doctor_id": desk.rahman, "patient_id": desk.patient_a}
@@ -290,42 +217,6 @@ def test_inv_1_and_2_the_database_alone_refuses_a_clash(
     with pytest.raises(IntegrityError, match=f"ex_appointments_{name}_clash"):
         add(AppointmentStatus.BOOKED, **second)
     db_session.rollback()
-
-
-@pytest.fixture
-def committed_desk(db_connection: Connection, clock: FakeClock) -> Iterator[Desk]:
-    """A desk on real, committed data, because a race needs two database connections."""
-    app = create_app()
-    app.dependency_overrides[get_clock] = lambda: clock
-    with Session(get_engine(), expire_on_commit=False) as db:
-        staff = [
-            StaffUser(email=f"race{n}@test.example.com", name="Race", role=role, password_hash="-")  # noqa: S106
-            for n, role in enumerate((Role.DOCTOR, Role.DOCTOR, Role.RECEPTIONIST))
-        ]
-        patients = [
-            Patient(first_name=first, last_name=last, date_of_birth=born, phone=phone)
-            for first, last, born, phone in PATIENTS[:2]
-        ]
-        db.add_all([*staff, *patients])
-        db.commit()
-        try:
-            with TestClient(app) as api:
-                yield Desk(
-                    api=api,
-                    header={"Authorization": f"Bearer {issue_token(staff[2], clock())}"},
-                    actor_id=staff[2].id,
-                    rahman=staff[0].id,
-                    becker=staff[1].id,
-                    patient_a=patients[0].id,
-                    patient_b=patients[1].id,
-                )
-        finally:
-            db.execute(delete(AuditEntry).where(AuditEntry.actor_id == staff[2].id))
-            doctor_ids = [staff[0].id, staff[1].id]
-            db.execute(delete(Appointment).where(Appointment.doctor_id.in_(doctor_ids)))
-            db.execute(delete(Patient).where(Patient.id.in_([p.id for p in patients])))
-            db.execute(delete(StaffUser).where(StaffUser.id.in_([s.id for s in staff])))
-            db.commit()
 
 
 @pytest.mark.parametrize("busy", ["doctor", "patient"])

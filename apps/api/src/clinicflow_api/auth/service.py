@@ -1,5 +1,6 @@
 """Password hashing, login tokens and staff lookups."""
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from functools import lru_cache
@@ -120,12 +121,21 @@ def list_doctors(db: Session) -> list[StaffUser]:
     )
 
 
-def lock_active_doctor(db: Session, staff_id: int) -> bool:
-    """Hold the doctor until the transaction ends. False when they cannot be booked."""
-    query = select(StaffUser.id).where(
-        StaffUser.id == staff_id, StaffUser.role == Role.DOCTOR, StaffUser.disabled.is_(False)
+def lock_doctors(db: Session, ids: set[int]) -> set[int]:
+    """Hold these doctors until the transaction ends. Returns those who can be booked."""
+    query = (
+        select(StaffUser.id, StaffUser.disabled)
+        .where(StaffUser.id.in_(ids), StaffUser.role == Role.DOCTOR)
+        .order_by(StaffUser.id)  # always the same order, so two requests cannot deadlock
+        .with_for_update(key_share=True)
     )
-    return db.scalar(query.with_for_update(key_share=True)) is not None
+    return {staff_id for staff_id, disabled in db.execute(query) if not disabled}
+
+
+def staff_names(db: Session, ids: Iterable[int]) -> dict[int, str]:
+    """Names by id, disabled accounts included."""
+    query = select(StaffUser).where(StaffUser.id.in_(ids))
+    return {staff.id: staff.name for staff in db.scalars(query)}
 
 
 def list_staff(db: Session) -> list[StaffUser]:

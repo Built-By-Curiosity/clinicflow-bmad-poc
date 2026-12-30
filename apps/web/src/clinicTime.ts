@@ -26,6 +26,12 @@ export function fromClinicTime(date: string, time: string): string {
   return new Date(asIfUtc - clinicOffset(guess)).toISOString();
 }
 
+/** The clinic's date (2026-01-05) and time (09:00) at an instant. */
+export function toClinicTime(instant: string | number): { date: string; time: string } {
+  const [date = '', time = ''] = wallClock.format(new Date(instant)).split(' ');
+  return { date, time: time.slice(0, 5) };
+}
+
 export function formatClinicTime(instant: string): string {
   return display.format(new Date(instant));
 }

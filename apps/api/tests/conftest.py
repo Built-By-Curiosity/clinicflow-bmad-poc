@@ -2,15 +2,18 @@ import logging
 import os
 import re
 from collections.abc import Callable, Iterator
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Any
+from zoneinfo import ZoneInfo
 
 import pytest
 from alembic import command
 from alembic.config import Config
 from dotenv import dotenv_values
 from fastapi.testclient import TestClient
-from sqlalchemy import Connection
+from sqlalchemy import Connection, delete, func, select
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
@@ -28,6 +31,7 @@ os.environ.setdefault("DATABASE_URL", "postgresql://clinic:clinic@localhost:5432
 os.environ.setdefault("APP_ENV", "test")
 os.environ.setdefault("JWT_SECRET", "test-only-secret-not-real-" * 3)
 
+from clinicflow_api.appointments.models import Appointment, AuditEntry  # noqa: E402
 from clinicflow_api.auth.models import Role, StaffUser  # noqa: E402  (env must be set first)
 from clinicflow_api.auth.service import hash_password, issue_token  # noqa: E402
 from clinicflow_api.core.clock import get_clock  # noqa: E402
@@ -191,3 +195,112 @@ def make_patient(db_session: Session) -> Callable[[int], Patient]:
         return patient
 
     return make
+
+
+CHICAGO = ZoneInfo("America/Chicago")
+
+
+def clinic(day: str, time: str) -> datetime:
+    return datetime.fromisoformat(f"{day}T{time}").replace(tzinfo=CHICAGO)
+
+
+# The fake clock stands at 08:00 clinic time on this Monday.
+MONDAY = "2026-01-05"
+NINE = clinic(MONDAY, "09:00")
+
+
+@dataclass
+class Desk:
+    """A receptionist's view of the API, with two doctors and two patients."""
+
+    api: TestClient
+    header: dict[str, str]
+    actor_id: int
+    rahman: int
+    becker: int
+    patient_a: int
+    patient_b: int
+
+    def post(self, path: str, body: dict[str, Any]) -> Any:
+        if isinstance(body.get("starts_at"), datetime):
+            body = body | {"starts_at": body["starts_at"].isoformat()}
+        return self.api.post(f"/appointments{path}", headers=self.header, json=body)
+
+    def book(self, **changes: Any) -> Any:
+        """Patient A with Dr. Rahman on Monday 09:00 for 15 minutes, unless changed."""
+        body = {
+            "patient_id": self.patient_a,
+            "doctor_id": self.rahman,
+            "starts_at": NINE,
+            "length_minutes": 15,
+        } | changes
+        return self.post("", body)
+
+
+@pytest.fixture
+def desk(
+    api: TestClient,
+    db_session: Session,
+    clock: FakeClock,
+    make_staff: Callable[..., StaffUser],
+    make_patient: Callable[[int], Patient],
+) -> Desk:
+    rahman = make_staff(Role.DOCTOR)
+    becker = StaffUser(
+        email="becker@test.example.com",
+        name="Test Becker",
+        role=Role.DOCTOR,
+        password_hash="-",  # noqa: S106
+    )
+    db_session.add(becker)
+    db_session.commit()
+    receptionist = make_staff(Role.RECEPTIONIST)
+    return Desk(
+        api=api,
+        header={"Authorization": f"Bearer {issue_token(receptionist, clock())}"},
+        actor_id=receptionist.id,
+        rahman=rahman.id,
+        becker=becker.id,
+        patient_a=make_patient(0).id,
+        patient_b=make_patient(1).id,
+    )
+
+
+def rows(db: Session, model: type[Appointment] | type[AuditEntry]) -> int:
+    return db.scalar(select(func.count()).select_from(model)) or 0
+
+
+@pytest.fixture
+def committed_desk(db_connection: Connection, clock: FakeClock) -> Iterator[Desk]:
+    """A desk on real, committed data, because a race needs two database connections."""
+    app = create_app()
+    app.dependency_overrides[get_clock] = lambda: clock
+    with Session(get_engine(), expire_on_commit=False) as db:
+        staff = [
+            StaffUser(email=f"race{n}@test.example.com", name="Race", role=role, password_hash="-")  # noqa: S106
+            for n, role in enumerate((Role.DOCTOR, Role.DOCTOR, Role.RECEPTIONIST))
+        ]
+        patients = [
+            Patient(first_name=first, last_name=last, date_of_birth=born, phone=phone)
+            for first, last, born, phone in PATIENTS[:2]
+        ]
+        db.add_all([*staff, *patients])
+        db.commit()
+        try:
+            with TestClient(app) as api:
+                yield Desk(
+                    api=api,
+                    header={"Authorization": f"Bearer {issue_token(staff[2], clock())}"},
+                    actor_id=staff[2].id,
+                    rahman=staff[0].id,
+                    becker=staff[1].id,
+                    patient_a=patients[0].id,
+                    patient_b=patients[1].id,
+                )
+        finally:
+            db.execute(delete(AuditEntry).where(AuditEntry.actor_id == staff[2].id))
+            doctor_ids = [staff[0].id, staff[1].id]
+            db.execute(delete(Appointment).where(Appointment.doctor_id.in_(doctor_ids)))
+            db.execute(delete(Patient).where(Patient.id.in_([p.id for p in patients])))
+            db.execute(delete(StaffUser).where(StaffUser.id.in_([s.id for s in staff])))
+            db.commit()

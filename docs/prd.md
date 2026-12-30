@@ -219,6 +219,9 @@ Saved for this epic: cancellation needs a reason (D-5); late = under 24 h, cance
 OQ-5); visit 15 or 30 min as one appointment (D-8); walk-ins are normal bookings (D-9); a
 reschedule ignores its own old slot in the clash check (OQ-5).
 
+Added by the owner during the build: a booking cannot start in the past (2026-12-29, CLIN-4); an
+appointment that has started can be neither rescheduled nor cancelled (2026-12-30, CLIN-5).
+
 ### E02: Patients and intake
 
 CAP-2. Receptionists search, register and capture intake once. Done when a new patient is
