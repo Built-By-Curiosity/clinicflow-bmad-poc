@@ -5,11 +5,12 @@ from collections.abc import Callable
 import pytest
 from conftest import STAFF_PASSWORD
 from fastapi.testclient import TestClient
-from sqlalchemy import select, text
+from sqlalchemy import delete, select, text
 from sqlalchemy.orm import Session
 
 from clinicflow_api import seed
 from clinicflow_api.auth.models import StaffUser
+from clinicflow_api.availability.models import WeeklyHours
 from clinicflow_api.core.config import load_settings
 from clinicflow_api.patients.models import Intake, Patient
 
@@ -75,3 +76,24 @@ def test_seeding_adds_intake_to_patients_from_before_and_keeps_their_data(
     assert (patient.email, patient.phone) == ("kept@example.com", "+13125550199")
     reason = select(Intake.reason_for_visit).where(Intake.patient_id == patient.id)
     assert db_session.scalars(reason).all() == [seed.INTAKES[0][1]]
+
+
+@pytest.mark.db
+def test_e03_req_07_seeding_twice_gives_each_doctor_the_opening_hours_once(
+    db_session: Session,
+) -> None:
+    for _ in range(2):
+        seed.seed_staff(db_session, STAFF_PASSWORD)
+    doctors = db_session.scalars(select(StaffUser.id).where(StaffUser.role == "DOCTOR")).all()
+    stored = db_session.scalars(select(WeeklyHours)).all()
+    expected = [(d, *hours) for d in doctors for hours in seed.OPENING_HOURS]
+    assert len(expected) == 18
+    found = [(h.doctor_id, h.weekday, h.start_time, h.end_time) for h in stored]
+    assert sorted(found) == sorted(expected)
+
+    # Hours that a doctor has changed stay changed, also when they removed them all.
+    db_session.execute(delete(WeeklyHours).where(WeeklyHours.doctor_id == doctors[0]))
+    db_session.commit()
+    seed.seed_staff(db_session, STAFF_PASSWORD)
+    left = set(db_session.scalars(select(WeeklyHours.doctor_id)))
+    assert left == set(doctors[1:])

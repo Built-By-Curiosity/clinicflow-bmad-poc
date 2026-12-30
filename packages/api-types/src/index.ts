@@ -18,3 +18,4 @@ export type RegisterPatientRequest = Schemas['RegisterPatientRequest'];
 export type RescheduleRequest = Schemas['RescheduleRequest'];
 export type Role = Schemas['Role'];
 export type StaffListItem = Schemas['StaffListItem'];
+export type WeeklySchedule = Schemas['WeeklySchedule'];

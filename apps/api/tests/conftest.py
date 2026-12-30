@@ -34,12 +34,13 @@ os.environ.setdefault("JWT_SECRET", "test-only-secret-not-real-" * 3)
 from clinicflow_api.appointments.models import Appointment, AuditEntry  # noqa: E402
 from clinicflow_api.auth.models import Role, StaffUser  # noqa: E402  (env must be set first)
 from clinicflow_api.auth.service import hash_password, issue_token  # noqa: E402
+from clinicflow_api.availability.models import WeeklyHours  # noqa: E402
 from clinicflow_api.core.clock import get_clock  # noqa: E402
 from clinicflow_api.db import get_db, get_engine  # noqa: E402
 from clinicflow_api.main import create_app  # noqa: E402
 from clinicflow_api.models import Base  # noqa: E402
 from clinicflow_api.patients.models import Patient  # noqa: E402
-from clinicflow_api.seed import CONTACT_PHONES, INTAKES, PATIENTS  # noqa: E402
+from clinicflow_api.seed import CONTACT_PHONES, INTAKES, OPENING_HOURS, PATIENTS  # noqa: E402
 
 _migrated = False
 
@@ -240,6 +241,15 @@ MONDAY = "2026-01-05"
 NINE = clinic(MONDAY, "09:00")
 
 
+def opening_hours(*doctor_ids: int) -> list[WeeklyHours]:
+    """The clinic's opening hours as each doctor's weekly hours."""
+    return [
+        WeeklyHours(doctor_id=doctor_id, weekday=weekday, start_time=start, end_time=end)
+        for doctor_id in doctor_ids
+        for weekday, start, end in OPENING_HOURS
+    ]
+
+
 @dataclass
 class Desk:
     """A receptionist's view of the API, with two doctors and two patients."""
@@ -284,6 +294,8 @@ def desk(
         password_hash="-",  # noqa: S106
     )
     db_session.add(becker)
+    db_session.flush()
+    db_session.add_all(opening_hours(rahman.id, becker.id))
     db_session.commit()
     receptionist = make_staff(Role.RECEPTIONIST)
     return Desk(
@@ -316,6 +328,8 @@ def committed_desk(db_connection: Connection, clock: FakeClock) -> Iterator[Desk
             for first, last, born, phone in PATIENTS[:2]
         ]
         db.add_all([*staff, *patients])
+        db.flush()
+        db.add_all(opening_hours(staff[0].id, staff[1].id))
         db.commit()
         try:
             with TestClient(app) as api:
@@ -332,6 +346,7 @@ def committed_desk(db_connection: Connection, clock: FakeClock) -> Iterator[Desk
             db.execute(delete(AuditEntry).where(AuditEntry.actor_id == staff[2].id))
             doctor_ids = [staff[0].id, staff[1].id]
             db.execute(delete(Appointment).where(Appointment.doctor_id.in_(doctor_ids)))
+            db.execute(delete(WeeklyHours).where(WeeklyHours.doctor_id.in_(doctor_ids)))
             db.execute(delete(Patient).where(Patient.id.in_([p.id for p in patients])))
             db.execute(delete(StaffUser).where(StaffUser.id.in_([s.id for s in staff])))
             db.commit()

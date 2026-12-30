@@ -240,6 +240,9 @@ sets hours and a booking outside them is refused. Moves OKR-1. Needs E01; E04 th
 
 Saved for this epic: doctor edits own (D-3); ADMIN covers absences (D-4).
 
+Added by the owner during the build: a doctor without weekly hours cannot be booked (2026-12-30,
+CLIN-7).
+
 ### E05: Daily views
 
 CAP-5. Each role opens on its own day. Done when each of the three roles sees the view in D-12.

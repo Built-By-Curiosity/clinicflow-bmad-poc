@@ -10,6 +10,7 @@ from starlette.middleware.base import RequestResponseEndpoint
 
 from clinicflow_api.appointments.routes import router as appointments_router
 from clinicflow_api.auth.routes import doctors_router, login_router, staff_router
+from clinicflow_api.availability.routes import router as availability_router
 from clinicflow_api.core.config import get_settings
 from clinicflow_api.core.logging import configure_logging, get_logger
 from clinicflow_api.patients.routes import router as patients_router
@@ -66,6 +67,7 @@ def create_app() -> FastAPI:
     app.include_router(login_router)
     app.include_router(staff_router)
     app.include_router(doctors_router)
+    app.include_router(availability_router)
     app.include_router(patients_router)
     app.include_router(appointments_router)
 

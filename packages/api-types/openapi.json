@@ -220,6 +220,112 @@
         ]
       }
     },
+    "/doctors/{doctor_id}/weekly-hours": {
+      "get": {
+        "tags": [
+          "availability"
+        ],
+        "summary": "Read Weekly Hours",
+        "operationId": "read_weekly_hours_doctors__doctor_id__weekly_hours_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "doctor_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Doctor Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklySchedule"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "availability"
+        ],
+        "summary": "Save Weekly Hours",
+        "operationId": "save_weekly_hours_doctors__doctor_id__weekly_hours_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "doctor_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Doctor Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WeeklySchedule"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklySchedule"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/patients/search": {
       "post": {
         "tags": [
@@ -832,6 +938,34 @@
         ],
         "title": "HealthResponse"
       },
+      "HoursRange": {
+        "properties": {
+          "weekday": {
+            "type": "integer",
+            "maximum": 6.0,
+            "minimum": 0.0,
+            "title": "Weekday",
+            "description": "Monday is 0"
+          },
+          "start_time": {
+            "type": "string",
+            "format": "time",
+            "title": "Start Time"
+          },
+          "end_time": {
+            "type": "string",
+            "format": "time",
+            "title": "End Time"
+          }
+        },
+        "type": "object",
+        "required": [
+          "weekday",
+          "start_time",
+          "end_time"
+        ],
+        "title": "HoursRange"
+      },
       "LoggedInStaff": {
         "properties": {
           "id": {
@@ -1221,6 +1355,24 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "WeeklySchedule": {
+        "properties": {
+          "ranges": {
+            "items": {
+              "$ref": "#/components/schemas/HoursRange"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Ranges"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ranges"
+        ],
+        "title": "WeeklySchedule",
+        "description": "A doctor's whole week. No ranges means that the doctor cannot be booked."
       }
     },
     "securitySchemes": {

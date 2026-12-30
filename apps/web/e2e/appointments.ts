@@ -6,6 +6,7 @@ export const BRAM = '(312) 555-0102';
 export const IMOGEN = '(312) 555-0103';
 export const RUFUS = '(312) 555-0104';
 export const LAZLO = '(312) 555-0118';
+export const THADDEUS = '(312) 555-0120';
 
 /** A Monday that earlier runs did not use, because appointments are never deleted. */
 export function unusedMonday(): string {

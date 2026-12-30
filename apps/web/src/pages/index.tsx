@@ -4,6 +4,7 @@ import type { StaffApi } from '../api/client';
 import { AppointmentsPage } from './AppointmentsPage';
 import { BookingPage } from './BookingPage';
 import { StaffPage } from './StaffPage';
+import { WeeklyHoursPage } from './WeeklyHoursPage';
 
 interface Page {
   hash: string;
@@ -34,6 +35,12 @@ export const PAGES: readonly Page[] = [
     label: 'Book appointment',
     roles: ['ADMIN', 'RECEPTIONIST'],
     render: (api) => <BookingPage api={api} />,
+  },
+  {
+    hash: '#/hours',
+    label: 'Weekly hours',
+    roles: ['ADMIN', 'DOCTOR'],
+    render: (api, me) => <WeeklyHoursPage api={api} me={me} />,
   },
   {
     hash: '#/staff',
