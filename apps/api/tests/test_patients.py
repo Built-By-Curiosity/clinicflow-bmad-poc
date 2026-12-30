@@ -136,6 +136,8 @@ def test_req_04_and_inv_8_each_required_field(desk: Desk, db_session: Session, f
 @pytest.mark.parametrize(
     "change",
     [
+        {"date_of_birth": "0085-04-23"},
+        {"date_of_birth": "1899-12-31"},
         {"phone": "12345"},
         {"phone": "312 555 0141 call after 5"},
         {"phone": "(012) 555-0141"},
@@ -158,6 +160,10 @@ def test_inv_8_birth_date_after_the_clinics_today(desk: Desk, db_session: Sessio
     answer = assert_refused(desk, db_session, body)
     assert answer == {"detail": "date of birth is in the future"}
     assert register(desk, NEW_PATIENT | {"date_of_birth": "2026-01-05"}).status_code == 201
+
+
+def test_the_earliest_birth_date_is_accepted(desk: Desk) -> None:
+    assert register(desk, NEW_PATIENT | {"date_of_birth": "1900-01-01"}).status_code == 201
 
 
 def test_phone_from_another_country(desk: Desk, db_session: Session) -> None:

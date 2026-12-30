@@ -67,7 +67,8 @@ class PatientSearch(BaseModel):
 class RegisterPatientRequest(BaseModel):
     first_name: PersonName
     last_name: PersonName
-    date_of_birth: date
+    # An earlier year is a typing mistake, such as 0085 (owner, 2026-12-30).
+    date_of_birth: Annotated[date, Field(ge=date(1900, 1, 1))]
     phone: Phone
     reason_for_visit: Annotated[RequiredText, Field(max_length=500)]
     allergies: LongText

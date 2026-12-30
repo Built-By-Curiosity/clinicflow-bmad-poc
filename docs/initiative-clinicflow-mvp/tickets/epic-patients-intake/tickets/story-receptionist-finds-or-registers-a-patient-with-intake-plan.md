@@ -47,7 +47,7 @@ context: [docs/architecture.md, docs/prd.md, docs/brief.md]
 | E02-REQ-01, E02-REQ-02 | Incomplete or mixed search | Name only; date only; nothing; name, date and phone | Refused | 422 |
 | E02-REQ-03 | Register | All required fields, no optional ones; then all fields | 201; patient and intake stored | — |
 | E02-REQ-04, INV-8 | Missing field | Each required field absent, then blank | Patient and intake counts unchanged | 422 |
-| INV-8 | Bad value | Birth date in the future; impossible phone; malformed email | Unchanged | 422 |
+| INV-8 | Bad value | Birth date in the future or before 1900; impossible phone; malformed email | Unchanged | 422 |
 | E02-REQ-05 | No allergies | "none known" | 201 | — |
 | E02-REQ-06 | Likely duplicate | Same first name, last name (any case) and birth date | No row; the matches are returned | 409 "possible duplicate" |
 | E02-REQ-07 | Confirmed | Same request with confirmation | 201; two such patients | — |
@@ -96,6 +96,8 @@ context: [docs/architecture.md, docs/prd.md, docs/brief.md]
 
 ## Plan Change Log
 
+- 2026-12-30, owner, at the approval before the PR: a birth date before 1900-01-01 is refused. The INV-8 matrix row now says so.
+
 ## Review Triage Log
 
 Pass 1 (quick): 0 high, 2 medium, 5 low.
@@ -105,7 +107,7 @@ Pass 1 (quick): 0 high, 2 medium, 5 low.
 | 1 | A name of control characters is stored blank | medium | patch | Names are respelled before the checks; test added |
 | 2 | A name that grows when normalised gives a 500 | medium | patch | Same fix; test added |
 | 3 | After a lost answer, the advice costs the typed form | low | patch | The message now says to press Register again, which is safe; browser test added |
-| 4 | A mistyped birth year such as 0085 is accepted | low | defer | A lower limit is the owner's decision; asked at the gate |
+| 4 | A mistyped birth year such as 0085 is accepted | low | patch | The owner chose 1900 as the earliest year; tests added |
 | 5 | The log check misses phone numbers as people type them | low | patch | It now matches the usual notations |
 | 6 | `+44 (0)20 …` is stored with the extra 0 | low | patch | Refused with 422; test added |
 | 7 | Placeholders left in the docs | low | patch | Filled in |

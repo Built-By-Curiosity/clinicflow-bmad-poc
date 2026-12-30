@@ -93,6 +93,7 @@ export function RegisterPatient({ api, searched, onRegistered, onPickExisting, o
               <input
                 name={name}
                 type={type}
+                min={type === 'date' ? '1900-01-01' : undefined}
                 required={!optional}
                 maxLength={maxLength}
                 defaultValue={name in searched ? (searched[name as keyof PatientSearch] ?? '') : ''}

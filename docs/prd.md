@@ -231,7 +231,7 @@ Saved for this epic: search by last name + date of birth or by phone; warn, don'
 first name + last name + date of birth (D-10); intake fields as in D-11.
 
 Added by the owner during the build: booking starts from the search, and there is no list of all
-patients (2026-12-30, CLIN-6).
+patients; a birth date before 1900 is refused as a typing mistake (2026-12-30, CLIN-6).
 
 ### E03: Availability
 
