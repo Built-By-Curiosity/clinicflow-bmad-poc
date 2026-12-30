@@ -1,6 +1,6 @@
 """Create the mock clinic's data: python -m clinicflow_api.seed
 
-SYNTHETIC people only. Safe to run again: existing records are left as they are.
+SYNTHETIC people only. Safe to run again: it adds what is missing and changes nothing else.
 """
 
 import sys
@@ -13,7 +13,7 @@ from clinicflow_api.auth.models import Role, StaffUser
 from clinicflow_api.auth.service import BCRYPT_MAX_BYTES, hash_password
 from clinicflow_api.core.config import get_settings
 from clinicflow_api.db import get_engine
-from clinicflow_api.patients.models import Patient
+from clinicflow_api.patients.models import Intake, Patient
 
 STAFF = [
     ("morgan.ellis@maplegrove.example.com", "Morgan Ellis", Role.ADMIN),
@@ -48,15 +48,58 @@ PATIENTS = [
     ("Thaddeus", "Iyer", date(1993, 11, 22), "+13125550120"),
 ]
 
+# Email, reason for visit, allergies and emergency contact of each patient above, in order.
+INTAKES = [
+    ("odalys.fenwick@example.com", "Yearly check-up", "penicillin", "Corwin Fenwick"),
+    (None, "Knee pain on stairs", "none known", "Hestia Castellan"),
+    ("imogen.thackeray@example.com", "Travel vaccines", "peanuts", "Barnaby Thackeray"),
+    (None, "Sports clearance for school", "none known", "Adaeze Okonjo"),
+    ("saskia.vandermeer@example.com", "Migraine follow-up", "latex", "Joost Vandermeer"),
+    (None, "Blood pressure review", "sulfa drugs", "Ludmila Halloran"),
+    ("priscilla.nakamori@example.com", "Skin rash on arm", "none known", "Kenji Nakamori"),
+    (None, "Earache since weekend", "none known", "Marigold Whitlock"),
+    ("leocadia.brandt@example.com", "Lower back pain", "aspirin", "Anselm Brandt"),
+    ("torvald.quispe@example.com", "New job medical", "none known", "Illari Quispe"),
+    ("marisol.ashdown@example.com", "Lingering cough", "shellfish", "Percival Ashdown"),
+    (None, "Hearing check", "none known", "Solveig Lindgren"),
+    ("yevgenia.porterdiaz@example.com", "Thyroid follow-up", "iodine", "Mateo Porter-Diaz"),
+    (None, "Sprained ankle", "bee stings", "Thandiwe Mbeki"),
+    ("clementine.zhao@example.com", "Trouble sleeping", "none known", "Weilin Zhao"),
+    (None, "Shoulder stiffness", "codeine", "Philippa Farrow"),
+    (None, "Growth check", "eggs", "Octavio Reyes"),
+    ("lazlo.pemberton@example.com", "Heartburn after meals", "none known", "Ilona Pemberton"),
+    (None, "Repeat dizziness", "ibuprofen", "Casimir Kowalczyk"),
+    ("thaddeus.iyer@example.com", "Mole to look at", "none known", "Meenakshi Iyer"),
+]
+CONTACT_PHONES = [f"+131255501{number}" for number in range(21, 41)]
+
 
 def seed_patients(db: Session) -> None:
-    query = select(Patient.first_name, Patient.last_name, Patient.date_of_birth)
-    existing = {tuple(row) for row in db.execute(query)}
-    db.add_all(
-        Patient(first_name=first, last_name=last, date_of_birth=born, phone=phone)
-        for first, last, born, phone in PATIENTS
-        if (first, last, born) not in existing
-    )
+    for (first, last, born, phone), (email, reason, allergies, contact), contact_phone in zip(
+        PATIENTS, INTAKES, CONTACT_PHONES, strict=True
+    ):
+        same_person = (
+            Patient.first_name == first,
+            Patient.last_name == last,
+            Patient.date_of_birth == born,
+        )
+        patient = db.scalars(select(Patient).where(*same_person).order_by(Patient.id)).first()
+        if patient is None:
+            patient = Patient(first_name=first, last_name=last, date_of_birth=born, phone=phone)
+            db.add(patient)
+            db.flush()
+        # Patients seeded before CLIN-6 have no intake yet.
+        if db.scalar(select(Intake.id).where(Intake.patient_id == patient.id)) is None:
+            patient.email = patient.email or email
+            db.add(
+                Intake(
+                    patient_id=patient.id,
+                    reason_for_visit=reason,
+                    allergies=allergies,
+                    emergency_contact_name=contact,
+                    emergency_contact_phone=contact_phone,
+                )
+            )
     db.commit()
 
 

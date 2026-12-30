@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { book, unusedMonday } from './appointments';
+import { IMOGEN, RUFUS, book, unusedMonday } from './appointments';
 import { RECEPTIONIST, logIn } from './staff';
 
 // The screen must use clinic time (Chicago) even when the browser is elsewhere.
@@ -13,8 +13,8 @@ test('E04-REQ-20: a receptionist reschedules, then cancels with a reason', async
   await logIn(page, RECEPTIONIST);
   await page.getByRole('link', { name: 'Book appointment' }).click();
   for (const [patient, time] of [
-    ['Thackeray, Imogen', '09:00'],
-    ['Okonjo, Rufus', '10:00'],
+    [IMOGEN, '09:00'],
+    [RUFUS, '10:00'],
   ] as const) {
     await book(page, patient, doctor, monday, time);
     await expect(page.getByRole('status')).toContainText('Booked:');

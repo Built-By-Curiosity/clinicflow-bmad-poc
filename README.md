@@ -15,7 +15,7 @@ cp .env.example .env          # then fill DATABASE_URL, JWT_SECRET and SEED_STAF
 npm install
 uv --directory apps/api sync
 npm run db:upgrade
-npm run db:seed               # 6 fictional staff accounts, 20 patients
+npm run db:seed               # 6 fictional staff accounts, 20 patients with intake
 npx -w @clinicflow/web playwright install chromium
 ```
 

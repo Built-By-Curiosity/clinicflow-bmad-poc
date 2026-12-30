@@ -1,5 +1,6 @@
 import re
 from collections import Counter
+from collections.abc import Callable
 
 import pytest
 from conftest import STAFF_PASSWORD
@@ -10,7 +11,7 @@ from sqlalchemy.orm import Session
 from clinicflow_api import seed
 from clinicflow_api.auth.models import StaffUser
 from clinicflow_api.core.config import load_settings
-from clinicflow_api.patients.models import Patient
+from clinicflow_api.patients.models import Intake, Patient
 
 
 @pytest.mark.db
@@ -58,3 +59,19 @@ def test_req_12_and_inv_10_seeding_twice_gives_the_20_fictional_patients(
     assert len(stored) == 20
     assert sorted(stored) == sorted(seed.PATIENTS)
     assert all(re.fullmatch(r"\+1\d{3}55501\d{2}", p.phone) for p in rows)  # fiction-only numbers
+    intakes = db_session.scalars(select(Intake)).all()
+    assert {i.patient_id for i in intakes} == {p.id for p in rows}
+    assert len(intakes) == 20
+
+
+@pytest.mark.db
+def test_seeding_adds_intake_to_patients_from_before_and_keeps_their_data(
+    db_session: Session, make_patient: Callable[[int], Patient]
+) -> None:
+    patient = make_patient(0)
+    patient.email, patient.phone = "kept@example.com", "+13125550199"
+    db_session.commit()
+    seed.seed_patients(db_session)
+    assert (patient.email, patient.phone) == ("kept@example.com", "+13125550199")
+    reason = select(Intake.reason_for_visit).where(Intake.patient_id == patient.id)
+    assert db_session.scalars(reason).all() == [seed.INTAKES[0][1]]

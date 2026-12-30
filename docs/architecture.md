@@ -235,7 +235,7 @@ table (status and sent time per row) after the scripted scenario.
 | Ids | integer primary keys (`id`), foreign keys `<noun>_id` |
 | Table names | plural snake_case (`appointments`, `audit_entries`) |
 | Times on the wire | ISO 8601 with offset; the API returns UTC, the web shows clinic time |
-| Errors | FastAPI default `{"detail": ...}`; 401 no/expired token, 403 wrong role, 404, 409 with a plain reason when the current state refuses it ("doctor busy", "patient busy", "outside hours", "in the past", "already started", "already cancelled", "no change"), 422 validation (type, field and message only, never the rejected input) |
+| Errors | FastAPI default `{"detail": ...}`; 401 no/expired token, 403 wrong role, 404, 409 with a plain reason when the current state refuses it ("doctor busy", "patient busy", "outside hours", "in the past", "already started", "already cancelled", "no change", "possible duplicate"), 422 validation (type, field and message only, never the rejected input) |
 | Roles | `ADMIN`, `DOCTOR`, `RECEPTIONIST` exactly |
 | Migrations | one Alembic revision per story that changes schema; never edit a merged revision |
 | Config | environment variables via `Settings`; new keys added to `.env.example` |
@@ -243,7 +243,7 @@ table (status and sent time per row) after the scripted scenario.
 | Tests | API tests use the rolled-back `db_session` fixture; each invariant has a named test |
 | Web screens | one `PAGES` list (`apps/web/src/pages/index.tsx`) with URL hash, label and allowed roles; it drives the menu and the access check (CLIN-2) |
 | Current time | services read "now" from one injectable clock, never `datetime.now()` directly |
-| Patient table ownership | E04 creates the minimal `patients` table (`first_name`, `last_name`, `date_of_birth`, `phone`) inside the `patients` module; E02 adds intake and search there, without renaming columns |
+| Patient table ownership | E04 creates the minimal `patients` table (`first_name`, `last_name`, `date_of_birth`, `phone`) inside the `patients` module; E02 adds intake and search there, without renaming columns. Done in CLIN-6: `patients.email` (optional) and one `intakes` row per patient; patients seeded earlier get theirs from the seed script |
 
 ## Stack
 
@@ -313,6 +313,15 @@ A doctor is a staff user with role DOCTOR: `doctor_id` points to `staff_users`, 
 `GET /appointments?date=` (CLIN-5, module `appointments`) lists one clinic-local date for all doctors, for
 RECEPTIONIST and ADMIN; E05 can build its daily views on `appointments.service.list_day()`.
 
+Patients (CLIN-6, module `patients`), for RECEPTIONIST and ADMIN:
+
+- `POST /patients/search` takes last name and date of birth, or a phone number. It is a POST because patient
+  fields must stay out of URLs (AD-9). No route lists every patient (owner, 2026-12-30).
+- `POST /patients` registers a patient with intake. When first name, last name (any case) and date of birth match,
+  it answers 409 with the `matches`, and creates only with `confirm_duplicate`. Registrations take turns through a
+  transaction lock, so two equal ones at the same moment cannot both pass the check.
+- Phone numbers are stored as `+` and digits; without a country code a number is a US one.
+
 ## Capability map
 
 | Epic | Capability | Module | Governing decisions |
@@ -329,7 +338,6 @@ RECEPTIONIST and ADMIN; E05 can build its daily views on `appointments.service.l
 | Deferred | Owner | Revisit when |
 | --- | --- | --- |
 | Table columns and endpoint payloads | each epic's design (arch-epic) | epic inception |
-| Duplicate-match query details (D-10) | E02 | E02 inception |
 | How E03 shows appointments left outside new hours | E03 | E03 inception |
 | Dashboard query shape and counts | E05 | E05 inception |
 | Real email/SMS provider and consent (OQ-3 gate) | future pilot | before any real provider |

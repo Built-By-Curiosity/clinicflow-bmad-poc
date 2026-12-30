@@ -37,19 +37,50 @@ from clinicflow_api.auth.service import hash_password, issue_token  # noqa: E402
 from clinicflow_api.core.clock import get_clock  # noqa: E402
 from clinicflow_api.db import get_db, get_engine  # noqa: E402
 from clinicflow_api.main import create_app  # noqa: E402
+from clinicflow_api.models import Base  # noqa: E402
 from clinicflow_api.patients.models import Patient  # noqa: E402
-from clinicflow_api.seed import PATIENTS  # noqa: E402
+from clinicflow_api.seed import CONTACT_PHONES, INTAKES, PATIENTS  # noqa: E402
 
 _migrated = False
 
+# A fictional caller with every required answer (D-11). The log check knows these values too.
+NEW_PATIENT = {
+    "first_name": "Wilhelmina",
+    "last_name": "Drakeford",
+    "date_of_birth": "1987-04-23",
+    "phone": "+13125550141",
+    "reason_for_visit": "Wrist pain after a fall",
+    "allergies": "amoxicillin",
+    "emergency_contact_name": "Leopold Drakeford",
+    "emergency_contact_phone": "+13125550142",
+}
+OPTIONAL_ANSWERS = {
+    "email": "wilhelmina@example.com",
+    "address": "12 Fictional Lane, Chicago",
+    "current_medications": "loratadine",
+    "known_conditions": "hay fever",
+}
+
+
+def _forms(field: object) -> set[str]:
+    """Patterns for the ways a value can be written in a log."""
+    # A date inside a dict or tuple is logged as datetime.date(1984, 3, 12).
+    forms = {re.escape(str(field)), re.escape(repr(field).strip("'"))}
+    if us_number := re.fullmatch(r"\+1(\d{3})(\d{3})(\d{4})", str(field)):
+        area, exchange, line = us_number.groups()
+        forms.add(rf"\(?{area}\)?[ .-]*{exchange}[ .-]*{line}")  # as people type it
+    return forms
+
+
+_NEW_VALUES = (*NEW_PATIENT.values(), *OPTIONAL_ANSWERS.values())
 _PATIENT_FIELDS = re.compile(
     r"(?<!\w)("
     + "|".join(
-        re.escape(form)
-        for patient in PATIENTS
-        for field in patient
-        # A date inside a dict or tuple is logged as datetime.date(1984, 3, 12).
-        for form in {str(field), repr(field).strip("'")}
+        form
+        for record in (*PATIENTS, *INTAKES, CONTACT_PHONES, _NEW_VALUES)
+        for field in record
+        if field is not None
+        for form in _forms(field)
     )
     + r")(?!\w)",
     re.IGNORECASE,
@@ -57,14 +88,14 @@ _PATIENT_FIELDS = re.compile(
 
 
 def patient_fields_in(records: list[logging.LogRecord]) -> set[str]:
-    """Seeded patient names, phones and birth dates found in log records, tracebacks included."""
+    """Known patient and intake values found in log records, tracebacks included."""
     lines = [f"{logging.Formatter().format(r)} {r.args} {getattr(r, 'meta', '')}" for r in records]
     return set(_PATIENT_FIELDS.findall("\n".join(lines)))
 
 
 @pytest.fixture(autouse=True)
 def no_patient_fields_in_logs(caplog: pytest.LogCaptureFixture) -> Iterator[None]:
-    """INV-7: every test fails when anything it does logs a seeded patient's details."""
+    """INV-7: every test fails when anything it does logs a known patient's details."""
     caplog.set_level(logging.DEBUG)
     yield
     assert patient_fields_in(caplog.get_records("setup") + caplog.get_records("call")) == set()
@@ -266,7 +297,7 @@ def desk(
     )
 
 
-def rows(db: Session, model: type[Appointment] | type[AuditEntry]) -> int:
+def rows(db: Session, model: type[Base]) -> int:
     return db.scalar(select(func.count()).select_from(model)) or 0
 
 

@@ -9,3 +9,7 @@ def clinic_day(day: date) -> tuple[datetime, datetime]:
     midnights = (datetime.combine(d, time(), clinic_tz) for d in (day, day + timedelta(days=1)))
     start, end = (midnight.astimezone(UTC) for midnight in midnights)
     return start, end
+
+
+def clinic_today(now: datetime) -> date:
+    return now.astimezone(get_settings().clinic_tz).date()

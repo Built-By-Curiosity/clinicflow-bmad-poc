@@ -21,6 +21,7 @@ FIRST, LAST, BORN, PHONE = PATIENTS[0]
 def test_req_13_the_check_sees_every_field_and_tracebacks(caplog: pytest.LogCaptureFixture) -> None:
     log = get_logger("clinicflow_api.main")
     log.info("booked for %s", FIRST)
+    log.info("called from (312) 555-0101 or 312.555.0101")
     log.info("x", extra={"meta": {"phone": PHONE, "born": BORN}})
     try:
         raise ValueError(f"{LAST.upper()} born {BORN}")
@@ -32,6 +33,8 @@ def test_req_13_the_check_sees_every_field_and_tracebacks(caplog: pytest.LogCapt
         str(BORN),
         repr(BORN),
         PHONE,
+        "(312) 555-0101",
+        "312.555.0101",
     }
     caplog.clear()  # these leaks were deliberate; the suite-wide check would fail on them
 
@@ -71,7 +74,8 @@ def test_failed_query_is_logged_with_our_own_file_and_line(
 ) -> None:
     header = auth_header(Role.RECEPTIONIST)
     db_session.execute(text("ALTER TABLE patients RENAME TO patients_gone"))  # rolled back
-    assert api.get("/patients", headers=header).status_code == 500
+    res = api.post("/patients/search", headers=header, json={"phone": PHONE})
+    assert res.status_code == 500
     [record] = [r for r in caplog.records if r.levelno >= logging.ERROR]
     # Not the place in psycopg where every failing query is raised.
     assert record.__dict__["meta"]["where"].startswith("patients/service.py:")

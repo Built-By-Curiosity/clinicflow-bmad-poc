@@ -1,39 +1,88 @@
-import type { DoctorListItem, PatientListItem } from '@clinicflow/api-types';
+import type { DoctorListItem, PatientListItem, PatientSearch } from '@clinicflow/api-types';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { StaffApi } from '../api/client';
 import { explainChangeError } from '../changeError';
 import { formatClinicTime } from '../clinicTime';
+import { FindPatient } from '../components/FindPatient';
+import { RegisterPatient } from '../components/RegisterPatient';
 import { SlotFields, toRequest } from '../components/SlotFields';
 import type { Slot } from '../components/SlotFields';
 
-interface Lists {
-  patients: PatientListItem[];
-  doctors: DoctorListItem[];
+type Step =
+  | { name: 'find' }
+  | { name: 'register'; searched: PatientSearch }
+  | { name: 'book'; patient: PatientListItem; isNew: boolean };
+
+/** Find the caller or register them, then book. */
+export function BookingPage({ api }: { api: StaffApi }) {
+  const [step, setStep] = useState<Step>({ name: 'find' });
+  const pick = (patient: PatientListItem) => setStep({ name: 'book', patient, isNew: false });
+
+  return (
+    <>
+      <h2>Book appointment</h2>
+      {step.name === 'find' && (
+        <FindPatient
+          api={api}
+          onPick={pick}
+          onRegister={(searched) => setStep({ name: 'register', searched })}
+        />
+      )}
+      {step.name === 'register' && (
+        <RegisterPatient
+          api={api}
+          searched={step.searched}
+          onRegistered={(patient) => setStep({ name: 'book', patient, isNew: true })}
+          onPickExisting={pick}
+          onBack={() => setStep({ name: 'find' })}
+        />
+      )}
+      {step.name === 'book' && (
+        <BookingForm
+          api={api}
+          patient={step.patient}
+          isNew={step.isNew}
+          onOtherPatient={() => setStep({ name: 'find' })}
+        />
+      )}
+    </>
+  );
 }
 
-const patientName = (p: PatientListItem) => `${p.first_name} ${p.last_name}`;
+interface BookingFormProps {
+  api: StaffApi;
+  patient: PatientListItem;
+  /** Just registered: their first visit takes 30 minutes (D-8). */
+  isNew: boolean;
+  onOtherPatient: () => void;
+}
 
-export function BookingPage({ api }: { api: StaffApi }) {
-  const [lists, setLists] = useState<Lists | null>(null);
+function BookingForm({ api, patient, isNew, onOtherPatient }: BookingFormProps) {
+  const [doctors, setDoctors] = useState<DoctorListItem[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const [patientId, setPatientId] = useState('');
-  const [slot, setSlot] = useState<Slot>({ doctorId: '', date: '', time: '', length: 15 });
+  const [slot, setSlot] = useState<Slot>({
+    doctorId: '',
+    date: '',
+    time: '',
+    length: isNew ? 30 : 15,
+  });
   const [busy, setBusy] = useState(false);
   const [booked, setBooked] = useState<string | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
+  const patientName = `${patient.first_name} ${patient.last_name}`;
 
   useEffect(() => {
-    Promise.all([api.listPatients(), api.listDoctors()])
-      .then(([patients, doctors]) => setLists({ patients, doctors }))
+    api
+      .listDoctors()
+      .then(setDoctors)
       .catch(() => setFailed(true));
   }, [api]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    const patient = lists?.patients.find((p) => p.id === Number(patientId));
-    const doctor = lists?.doctors.find((d) => d.id === Number(slot.doctorId));
-    if (!patient || !doctor) return;
+    const doctor = doctors?.find((d) => d.id === Number(slot.doctorId));
+    if (!doctor) return;
     setBusy(true);
     setBooked(null);
     setRefusal(null);
@@ -43,7 +92,7 @@ export function BookingPage({ api }: { api: StaffApi }) {
         ...toRequest(slot),
       });
       setBooked(
-        `Booked: ${patientName(patient)} with ${doctor.name}, ` +
+        `Booked: ${patientName} with ${doctor.name}, ` +
           `${formatClinicTime(appointment.starts_at)}, ${appointment.length_minutes} minutes.`,
       );
     } catch (e) {
@@ -54,25 +103,20 @@ export function BookingPage({ api }: { api: StaffApi }) {
 
   return (
     <>
-      <h2>Book appointment</h2>
-      {failed && <p role="alert">Could not load patients and doctors. Try again later.</p>}
-      {!failed && !lists && <p>Loading…</p>}
-      {lists && (
+      <p>
+        {isNew ? 'Registered' : 'Patient'}:{' '}
+        <strong>
+          {patientName}, born {patient.date_of_birth}
+        </strong>{' '}
+        <button disabled={busy} onClick={onOtherPatient}>
+          Choose another patient
+        </button>
+      </p>
+      {failed && <p role="alert">Could not load the doctors. Try again later.</p>}
+      {!failed && !doctors && <p>Loading…</p>}
+      {doctors && (
         <form onSubmit={submit} aria-label="Book appointment">
-          <p>
-            <label>
-              Patient{' '}
-              <select required value={patientId} onChange={(e) => setPatientId(e.target.value)}>
-                <option value="">Choose…</option>
-                {lists.patients.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.last_name}, {p.first_name} (born {p.date_of_birth})
-                  </option>
-                ))}
-              </select>
-            </label>
-          </p>
-          <SlotFields doctors={lists.doctors} slot={slot} onChange={setSlot} />
+          <SlotFields doctors={doctors} slot={slot} onChange={setSlot} />
           <button disabled={busy}>Book</button>
         </form>
       )}

@@ -7,12 +7,12 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
-    StringConstraints,
 )
 
 from clinicflow_api.appointments.models import AppointmentStatus
 from clinicflow_api.core.clinic_time import clinic_day
 from clinicflow_api.core.config import get_settings
+from clinicflow_api.core.fields import RequiredText
 
 # The id columns are 32-bit integers; a larger number would fail in the query.
 RowId = Annotated[int, Field(ge=1, le=2**31 - 1)]
@@ -52,12 +52,7 @@ class BookAppointmentRequest(RescheduleRequest):
 
 
 class CancelRequest(BaseModel):
-    reason: Annotated[
-        str,
-        StringConstraints(
-            strip_whitespace=True, min_length=1, max_length=500, pattern=r"^[^\x00]+$"
-        ),
-    ]
+    reason: Annotated[RequiredText, Field(max_length=500)]
 
 
 class AppointmentResponse(BaseModel):
