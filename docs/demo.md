@@ -37,15 +37,17 @@ cases that the plain version misses, with a written reason for each rule.
    npx vite --port 5174
    ```
 
-3. Open two browser tabs. Both must say "API status: ok".
+3. Open two browser tabs: plain at http://localhost:5174 and BMAD at http://localhost:5173. Both must say
+   "API status: ok". The logins are the same in both:
 
-   | | Plain | BMAD |
-   | --- | --- | --- |
-   | Address | http://localhost:5174 | http://localhost:5173 |
-   | Receptionist | `front1@maplegrove.test` | `priya.nolan@maplegrove.example.com` |
-   | Doctor | `aisha.rahman@maplegrove.test` | `aisha.rahman@maplegrove.example.com` |
-   | Admin | `admin@maplegrove.test` | `morgan.ellis@maplegrove.example.com` |
-   | Password | `clinicflow-demo` | your `SEED_STAFF_PASSWORD` from `.env` |
+   | Role | Email |
+   | --- | --- |
+   | Receptionist | `priya.nolan@maplegrove.example.com` |
+   | Doctor | `aisha.rahman@maplegrove.example.com` |
+   | Admin | `morgan.ellis@maplegrove.example.com` |
+
+   The password for all of them is your `SEED_STAFF_PASSWORD` from `bmad-poc\.env`. Do not run `npm run db:seed` in
+   `clinicflow-plain` before the demo: it would add its original accounts again, and every doctor would be listed twice.
 
 4. Log in to both as the receptionist.
 5. Choose the **demo day**: a Tuesday at least two days ahead with no appointments, such as 5 January 2027.
