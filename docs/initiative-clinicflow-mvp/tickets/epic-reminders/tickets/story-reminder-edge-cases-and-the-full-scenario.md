@@ -65,3 +65,4 @@ Verify: run the scenario test; it reports 30 of 30 correct, 0 ghost reminders, a
 - High risk check: run the scenario with the API restarted at a random step 10 times; the score never drops below 100%.
 - Decision: 2026-12-30 — The basic rules of E06-REQ-08, E06-REQ-09 and E06-REQ-10 are built in CLIN-10 (owner), so that no wrong reminder goes out before CLIN-11. CLIN-11 still verifies them with its edge cases and the scenario.
 - Note: 2026-12-30 — From the CLIN-10 review: the scheduler sends and then saves, so a crash between the two sends a reminder twice. E06-REQ-11 has to close this.
+- Decision: 2026-12-30 — E06-REQ-09 applies when the start changes: a change of doctor or length alone neither replaces nor adds reminders (owner).

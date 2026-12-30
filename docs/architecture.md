@@ -93,8 +93,8 @@ Dependency direction: routes → services → models. `appointments` calls `avai
 `reminders` services; nothing calls `appointments` except routes and `dashboard` (read-only).
 `reminders` reads the appointment and its latest audit entry from the tables, because its calls carry an id only.
 
-Telemetry for the OKRs: OKR-1/OKR-2 are human-timed (no code); OKR-3 reads the `reminders`
-table (status and sent time per row) after the scripted scenario.
+Telemetry for the OKRs: OKR-1/OKR-2 are human-timed (no code); OKR-3 reads the mock
+sender's log after the scripted scenario.
 
 ## Invariants and decisions
 
@@ -195,21 +195,26 @@ table (status and sent time per row) after the scripted scenario.
 - **Rule:** on book or reschedule, the appointments service (same transaction) cancels any queued
   reminders of that appointment and inserts new `reminders` rows (one per channel; rule OQ-2/OQ-4)
   with a due time. Cancel sets them `cancelled`. A background task in the API process wakes every
-  30 s, claims due `queued` rows with `SELECT … FOR UPDATE SKIP LOCKED`, calls the mock sender, and
-  marks them `sent` with the sent time.
+  30 s, claims due `queued` rows with `SELECT … FOR UPDATE SKIP LOCKED` by saving them as `sending`, calls
+  the mock sender, and marks them `sent` with the sent time.
 - **Build order:** E04 calls `reminders.plan_for_appointment()` and `reminders.cancel_for_appointment()`
   from day one; until E06 lands both are no-ops. E06 adds the `reminders` table, the real functions and
   the scheduler, without changing E04's calls.
 - **Built (CLIN-10):** the scheduler starts with the server (`app_factory`), not with `create_app`, so tests and
   the type export send nothing. Each reminder is sent in its own transaction; one that fails stays queued
   for the next run. One that is overdue because the API was off is sent late while the appointment has not
-  started, and is cancelled after that (owner, 2026-12-30). A crash between sending and saving can still send
-  one twice; CLIN-11 closes that.
+  started, and is cancelled after that (owner, 2026-12-30).
+- **At most once (CLIN-11):** a claimed reminder is never picked up again, so after a crash or a database error in
+  the middle of a send it stays `sending`: it is not sent twice, but it may not have been sent at all. One that the sender
+  refuses goes back to `queued`. A cancellation or move also covers `sending` rows: it wins between the claim
+  and the send, and waits for a send in progress.
+- **Same start (CLIN-11):** a change of doctor or length alone neither replaces nor adds reminders (owner,
+  2026-12-30).
 - **Correctly timed (OKR-3):** a reminder is recorded `sent` no earlier than its due time and no later
   than 60 s after it. The scheduler and planner take the current time from an injectable clock, so the
   OKR-3 scenario runs in seconds, not days.
-- **Why:** no queue broker for 60 appointments a day; the row lock prevents double sends after a
-  restart or with two API workers (OKR-3 Excellent). Confirmed by the owner 2026-12-29.
+- **Why:** no queue broker for 60 appointments a day; the saved claim prevents double sends after a
+  restart, and the row lock with two API workers (OKR-3 Excellent). Confirmed by the owner 2026-12-29.
 
 ### AD-11 — Layering and transactions [ADOPTED]
 - **Binds:** all
@@ -314,7 +319,7 @@ A doctor is a staff user with role DOCTOR: `doctor_id` points to `staff_users`, 
 | HTTP API (all routes) | baseline | all | `packages/api-types/openapi.json` (generated) |
 | Role dependency `require_roles` | built (CLIN-2) | E01 | `apps/api/src/clinicflow_api/auth/dependencies.py` |
 | `availability.is_bookable(db, doctor_id, starts_at, ends_at)` | built (CLIN-7, CLIN-8) | E03 | `apps/api/src/clinicflow_api/availability/service.py` |
-| Reminder calls `plan_for_appointment(db, appointment_id)` and `cancel_for_appointment(db, appointment_id)` | built (CLIN-10); short notice follows in CLIN-11 | E06 | `apps/api/src/clinicflow_api/reminders/service.py` |
+| Reminder calls `plan_for_appointment(db, appointment_id)` and `cancel_for_appointment(db, appointment_id)` | built (CLIN-10, CLIN-11) | E06 | `apps/api/src/clinicflow_api/reminders/service.py` |
 
 `GET /appointments?date=` (CLIN-5, module `appointments`) lists one clinic-local date for all doctors, for
 RECEPTIONIST and ADMIN.

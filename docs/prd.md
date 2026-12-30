@@ -130,7 +130,7 @@ Every epic inherits these. Each is pass or fail.
 | Intake | The patient's intake answers (D-11) | current | ClinicFlow DB |
 | Availability | When a doctor can be booked | — | ClinicFlow DB |
 | Appointment | Patient + doctor + start + length (15 or 30 min, D-8) | booked, cancelled (late flag, D-6) | ClinicFlow DB |
-| Reminder | One planned message per appointment and channel | queued, sent, cancelled | ClinicFlow DB |
+| Reminder | One planned message per appointment and channel | queued, sending, sent, cancelled | ClinicFlow DB |
 | Audit entry | Who changed which appointment, when (ids only) | append-only | ClinicFlow DB |
 
 ```mermaid
@@ -261,7 +261,8 @@ CAP-6. Reminders are planned, replaced and skipped by rule and recorded by the m
 when the OKR-3 scenario reads 100%. Moves OKR-3. Needs E04.
 
 Saved for this epic: 24 h before (D-1); 2 h before when booked 2–24 h ahead (D-2); none under 2 h
-(OQ-2); email and SMS, SMS only without email (OQ-4); a reschedule replaces the reminder (OQ-5).
+(OQ-2); email and SMS, SMS only without email (OQ-4); a reschedule replaces the reminder (OQ-5), but a
+change of doctor or length alone does not, and brings no second one (2026-12-30, CLIN-11).
 
 **Least certain:** E06 — reminder timing has the most edge cases (short notice, reschedule,
 restart).

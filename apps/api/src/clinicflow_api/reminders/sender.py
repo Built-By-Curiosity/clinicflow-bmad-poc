@@ -9,7 +9,7 @@ log = get_logger(__name__)
 
 class Sender(Protocol):
     def send(self, appointment_id: int, channel: Channel, at: datetime) -> None:
-        """Returns when the message is accepted, and raises when it is not."""
+        """Returns when the message is accepted, and raises only when it is surely not."""
 
 
 class MockSender:

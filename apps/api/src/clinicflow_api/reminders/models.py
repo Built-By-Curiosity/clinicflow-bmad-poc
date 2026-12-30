@@ -14,6 +14,8 @@ class Channel(StrEnum):
 
 class ReminderStatus(StrEnum):
     QUEUED = "queued"
+    # Claimed by a scheduler. It stays so when a crash hides whether the message went out.
+    SENDING = "sending"
     SENT = "sent"
     CANCELLED = "cancelled"
 
