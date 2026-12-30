@@ -2,7 +2,7 @@
 key: CLIN-12
 type: change
 title: Give the staff screens a clear, consistent look
-status: In Progress
+status: In Review
 reporter: Clinic operations (mock)
 priority: Medium
 labels: [web, styling, demo]
@@ -76,3 +76,4 @@ look so plain?" in `docs/demo.md` has to be updated afterwards.
   version's colours, menu and buttons (rework cycle 1).
 - 2026-12-30 — Built. Independent review: 6 findings, all fixed. 307 pytest + 23 Playwright passing (the 20 existing
   ones unchanged, 3 new). Lowest text contrast 4.63:1. Waiting for the owner's approval of the pull request.
+- 2026-12-30 — PR approved by human and opened: #17 (https://github.com/Built-By-Curiosity/clinicflow-bmad-poc/pull/17). In Review.
