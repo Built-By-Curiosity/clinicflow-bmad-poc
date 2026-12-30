@@ -132,18 +132,18 @@ Follow "patient busy" from the first decision to the code. Open these in VS Code
 
 | | Plain | BMAD |
 | --- | --- | --- |
-| Pull requests | 1 (about 7,900 lines added) | 1 for planning, 10 for stories (about 700 to 2,100 lines each) |
+| Pull requests | 1 (about 7,900 lines added) | 1 for planning, 10 for stories (about 700 to 2,100 lines each), 1 for the look |
 | Working days | 24 Dec | 28 to 30 Dec |
 | Questions to the owner | 7 | 18 while building, plus those in the planning phases |
-| Plans approved before coding | 0 | 10 |
-| Automated tests | 100 (97 API, 3 browser) | 327 (307 API, 20 browser) |
-| Independent review | None recorded | 62 findings across the 10 stories, handled before each merge |
-| Rework requested by the owner | 0 | 1 |
+| Plans approved before coding | 0 | 11 |
+| Automated tests | 100 (97 API, 3 browser) | 330 (307 API, 23 browser) |
+| Independent review | None recorded | 68 findings across the 11 tickets, handled before each merge |
+| Rework requested by the owner | 0 | 2 |
 | Owner's review time | Not recorded | Not recorded |
 
 Say these openly:
 
-- Plain was faster, needed less of my time, looks better, and can edit a patient's details, which BMAD cannot.
+- Plain was faster, needed less of my time, looked good from the start, and can edit a patient's details, which BMAD cannot.
 - This is one trial by one person. BMAD went second, so it could profit from what was learned the first time.
 - BMAD has known gaps too: if two people edit the same appointment, the last save wins without a warning.
 
@@ -154,7 +154,9 @@ expensive, such as patient data and scheduling.
 
 - **Is it ready for real patients?** No. All data is fictional, and the reminders go to a mock sender. A real provider first needs
   consent and opt-out rules (OQ-3 in the PRD).
-- **Why does BMAD look so plain?** Design was left out of the BMAD scope on purpose (owner decision, 2026-12-29).
+- **Why do the two versions look alike?** Design was left out of the BMAD scope at first (owner decision, 2026-12-29), so its
+  screens were bare. A separate ticket, CLIN-12, then matched them to the plain version. It changed only the look, so the
+  differences in this demo come from the rules behind the screens.
 - **Could plain prompting have got the same result?** Yes, if someone had thought of each case and asked for it. BMAD makes
   asking part of the process.
 
